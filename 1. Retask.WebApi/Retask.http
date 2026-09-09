@@ -1,0 +1,6 @@
+@Retask_HostAddress = http://localhost:5294
+
+GET {{Retask_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
