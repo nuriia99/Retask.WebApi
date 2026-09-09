@@ -17,6 +17,9 @@ public class TaskItem
     public int ProjectId { get; set; }
     public Project Project { get; set; } = null!;
 
+    public int CreatedByUserId { get; set; }
+    public User CreatedByUser { get; set; } = null!;
+
     public ICollection<TaskCompletion> Completions { get; set; } = new List<TaskCompletion>();
 
     public bool IsDueToday(DateTime today)

@@ -17,6 +17,7 @@ namespace Retask.Infrastructure.Configuration
             services.AddScoped<IProjectRepository, ProjectRepository>();
             services.AddScoped<ITaskItemRepository, TaskItemRepository>();
             services.AddScoped<ITaskCompletionRepository, TaskCompletionRepository>();
+            services.AddScoped<IUserRepository, UserRepository>();
 
             return services;
         }

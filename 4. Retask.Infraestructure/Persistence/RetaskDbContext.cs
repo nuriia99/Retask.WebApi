@@ -9,6 +9,7 @@ public class RetaskDbContext : DbContext
     {
     }
 
+    public DbSet<User> Users => Set<User>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<TaskItem> TaskItems => Set<TaskItem>();
     public DbSet<TaskCompletion> TaskCompletions => Set<TaskCompletion>();

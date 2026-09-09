@@ -19,9 +19,11 @@ public class ProjectRepository : IProjectRepository
         return await _context.Projects.FindAsync(id);
     }
 
-    public async Task<List<Project>> GetAllAsync()
+    public async Task<List<Project>> GetAllByUserIdAsync(int userId)
     {
-        return await _context.Projects.ToListAsync();
+        return await _context.Projects
+            .Where(p => p.CreatedByUserId == userId)
+            .ToListAsync();
     }
 
     public async Task<Project> AddAsync(Project project)

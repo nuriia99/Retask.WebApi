@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Retask.Application.DTOs.Requests.Project;
 using Retask.Application.DTOs.Responses.Project;
@@ -6,6 +7,7 @@ using Retask.Application.Interfaces;
 namespace Retask.WebApi.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class ProjectsController : ControllerBase
 {

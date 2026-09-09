@@ -16,21 +16,27 @@ public class TaskItemRepository : ITaskItemRepository
 
     public async Task<TaskItem?> GetByIdAsync(int id)
     {
-        return await _context.TaskItems.FindAsync(id);
+        return await _context.TaskItems
+            .Include(t => t.Project)
+            .FirstOrDefaultAsync(t => t.Id == id);
     }
 
-    public async Task<List<TaskItem>> GetAllAsync()
-    {
-        return await _context.TaskItems.Include(t => t.Project).ToListAsync();
-    }
-
-    public async Task<List<TaskItem>> GetDueTasksAsync(DateTime date)
+    public async Task<List<TaskItem>> GetAllByUserIdAsync(int userId)
     {
         return await _context.TaskItems
             .Include(t => t.Project)
-            .Where(t => t.IsActive)
-            .ToListAsync()
-            .ContinueWith(t => t.Result.Where(x => x.IsDueToday(date)).ToList());
+            .Where(t => t.CreatedByUserId == userId)
+            .ToListAsync();
+    }
+
+    public async Task<List<TaskItem>> GetDueTasksAsync(DateTime date, int userId)
+    {
+        var tasks = await _context.TaskItems
+            .Include(t => t.Project)
+            .Where(t => t.CreatedByUserId == userId && t.IsActive)
+            .ToListAsync();
+
+        return tasks.Where(t => t.IsDueToday(date)).ToList();
     }
 
     public async Task<List<TaskItem>> GetByProjectIdAsync(int projectId)

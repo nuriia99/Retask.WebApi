@@ -10,28 +10,35 @@ namespace Retask.Application.Services;
 public class TaskService : ITaskService
 {
     private readonly ITaskItemRepository _taskRepository;
+    private readonly ICurrentUserService _currentUser;
 
-    public TaskService(ITaskItemRepository taskRepository)
+    public TaskService(ITaskItemRepository taskRepository, ICurrentUserService currentUser)
     {
         _taskRepository = taskRepository;
+        _currentUser = currentUser;
     }
 
     public async Task<List<TaskDto>> GetAllAsync()
     {
-        var tasks = await _taskRepository.GetAllAsync();
+        var tasks = await _taskRepository.GetAllByUserIdAsync(_currentUser.UserId!.Value);
         return tasks.Select(t => t.ToDto()).ToList();
     }
 
     public async Task<TaskDto?> GetByIdAsync(int id)
     {
         var task = await _taskRepository.GetByIdAsync(id);
-        return task?.ToDto();
+        if (task is null) return null;
+        if (!IsOwnerOrAdmin(task.CreatedByUserId)) return null;
+        return task.ToDto();
     }
 
     public async Task<List<TaskDto>> GetByProjectIdAsync(int projectId)
     {
         var tasks = await _taskRepository.GetByProjectIdAsync(projectId);
-        return tasks.Select(t => t.ToDto()).ToList();
+        return tasks
+            .Where(t => IsOwnerOrAdmin(t.CreatedByUserId))
+            .Select(t => t.ToDto())
+            .ToList();
     }
 
     public async Task<TaskDto> CreateAsync(CreateTaskRequest request)
@@ -43,7 +50,8 @@ public class TaskService : ITaskService
             EstimatedMinutes = request.EstimatedMinutes,
             RecurrenceDays = request.RecurrenceDays,
             Priority = request.Priority,
-            ProjectId = request.ProjectId
+            ProjectId = request.ProjectId,
+            CreatedByUserId = _currentUser.UserId!.Value
         };
 
         var created = await _taskRepository.AddAsync(task);
@@ -54,6 +62,7 @@ public class TaskService : ITaskService
     {
         var task = await _taskRepository.GetByIdAsync(id);
         if (task is null) return false;
+        if (!IsOwnerOrAdmin(task.CreatedByUserId)) return false;
 
         task.Title = request.Title;
         task.Description = request.Description;
@@ -71,8 +80,14 @@ public class TaskService : ITaskService
     {
         var task = await _taskRepository.GetByIdAsync(id);
         if (task is null) return false;
+        if (!IsOwnerOrAdmin(task.CreatedByUserId)) return false;
 
         await _taskRepository.DeleteAsync(id);
         return true;
+    }
+
+    private bool IsOwnerOrAdmin(int createdByUserId)
+    {
+        return _currentUser.IsAdmin || _currentUser.UserId == createdByUserId;
     }
 }

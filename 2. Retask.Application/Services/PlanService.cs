@@ -12,17 +12,20 @@ public class PlanService : IPlanService
 {
     private readonly ITaskItemRepository _taskRepository;
     private readonly ITaskCompletionRepository _completionRepository;
+    private readonly ICurrentUserService _currentUser;
 
-    public PlanService(ITaskItemRepository taskRepository, ITaskCompletionRepository completionRepository)
+    public PlanService(ITaskItemRepository taskRepository, ITaskCompletionRepository completionRepository, ICurrentUserService currentUser)
     {
         _taskRepository = taskRepository;
         _completionRepository = completionRepository;
+        _currentUser = currentUser;
     }
 
     public async Task<PlanResponse> GetDailyPlanAsync(int availableMinutes)
     {
+        var userId = _currentUser.UserId!.Value;
         var today = DateTime.UtcNow.Date;
-        var dueTasks = await _taskRepository.GetDueTasksAsync(today);
+        var dueTasks = await _taskRepository.GetDueTasksAsync(today, userId);
 
         var sorted = dueTasks
             .OrderBy(t => t.Priority)
@@ -48,8 +51,10 @@ public class PlanService : IPlanService
 
     public async Task<bool> MarkCompletionAsync(MarkCompletionRequest request)
     {
+        var userId = _currentUser.UserId!.Value;
         var task = await _taskRepository.GetByIdAsync(request.TaskItemId);
         if (task is null) return false;
+        if (!IsOwnerOrAdmin(task.CreatedByUserId)) return false;
 
         var completion = new TaskCompletion
         {
@@ -68,5 +73,10 @@ public class PlanService : IPlanService
         }
 
         return true;
+    }
+
+    private bool IsOwnerOrAdmin(int createdByUserId)
+    {
+        return _currentUser.IsAdmin || _currentUser.UserId == createdByUserId;
     }
 }
