@@ -10,13 +10,13 @@
   <ItemGroup>
     <Compile Remove="Retask.UnitTests.Application\**" />
     <Compile Remove="Retask.UnitTests.Domain\**" />
-    <Compile Remove="Retask.UnitTests.Infraestructure\**" />
+    <Compile Remove="Retask.UnitTests.Infrastructure\**" />
     <EmbeddedResource Remove="Retask.UnitTests.Application\**" />
     <EmbeddedResource Remove="Retask.UnitTests.Domain\**" />
-    <EmbeddedResource Remove="Retask.UnitTests.Infraestructure\**" />
+    <EmbeddedResource Remove="Retask.UnitTests.Infrastructure\**" />
     <None Remove="Retask.UnitTests.Application\**" />
     <None Remove="Retask.UnitTests.Domain\**" />
-    <None Remove="Retask.UnitTests.Infraestructure\**" />
+    <None Remove="Retask.UnitTests.Infrastructure\**" />
   </ItemGroup>
 
   <ItemGroup>
