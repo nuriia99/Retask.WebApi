@@ -1,4 +1,4 @@
-﻿namespace Retask.XCutting.HandleErrors
+namespace Retask.XCutting.HandleErrors
 {
     public class OperationResult<T>
     {

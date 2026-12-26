@@ -1,5 +1,5 @@
-using Retask.Application.DTOs.Responses.Plan;
 using Retask.Application.DTOs.Requests.Plan;
+using Retask.Application.DTOs.Responses.Plan;
 
 namespace Retask.Application.Interfaces;
 

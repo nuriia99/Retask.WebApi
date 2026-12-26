@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/0. Elementos de la solución/">
+    <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
   </Folder>
   <Folder Name="/1. Retask.WebApi/">
     <Project Path="1. Retask.WebApi/Retask.WebApi.csproj" />
@@ -12,7 +14,7 @@
     <Project Path="3. Retask.Domain/Retask.Domain.csproj" Id="c79b774f-9764-4cae-b563-fbcfe8805cb8" />
   </Folder>
   <Folder Name="/4. Retask.Infrastructure/">
-    <Project Path="4. Retask.Infraestructure/Retask.Infrastructure.csproj" Id="f247fe1d-bea2-4f07-8e5c-ae08c67e17b0" />
+    <Project Path="4. Retask.Infrastructure/Retask.Infrastructure.csproj" Id="f247fe1d-bea2-4f07-8e5c-ae08c67e17b0" />
   </Folder>
   <Folder Name="/5. Retask.XCutting/">
     <Project Path="5. Retask.XCutting/Retask.XCutting.csproj" Id="c10b4c55-5090-4966-8668-a24a2eebabd5" />
