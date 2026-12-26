@@ -19,7 +19,10 @@
   <Folder Name="/5. Retask.XCutting/">
     <Project Path="5. Retask.XCutting/Retask.XCutting.csproj" Id="c10b4c55-5090-4966-8668-a24a2eebabd5" />
   </Folder>
-  <Folder Name="/6. Retask.UnitTests/">
-    <Project Path="6. Retask.UnitTests/Retask.UnitTests.csproj" />
+  <Folder Name="/6. Tests/">
+    <Project Path="tests/Retask.Application.Tests/Retask.Application.Tests.csproj" />
+    <Project Path="tests/Retask.Architecture.Tests/Retask.Architecture.Tests.csproj" />
+    <Project Path="tests/Retask.Domain.Tests/Retask.Domain.Tests.csproj" />
+    <Project Path="tests/Retask.Infrastructure.Tests/Retask.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
