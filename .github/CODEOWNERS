@@ -1,0 +1,6 @@
+# Propietario por defecto
+* @nuriia99
+
+# Cambios sensibles: workflows, scripts de seguridad y protección de rama
+/.github/ @nuriia99
+/scripts/ @nuriia99

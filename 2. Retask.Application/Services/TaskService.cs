@@ -1,5 +1,5 @@
-using Retask.Application.DTOs.Responses.Task;
 using Retask.Application.DTOs.Requests.Task;
+using Retask.Application.DTOs.Responses.Task;
 using Retask.Application.Interfaces;
 using Retask.Application.Mappers;
 using Retask.Domain.Entities;

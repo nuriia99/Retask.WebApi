@@ -1,6 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+
 using Retask.Domain.Repositories;
 using Retask.Infrastructure.Persistence;
 using Retask.Infrastructure.Repositories;

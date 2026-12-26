@@ -1,5 +1,5 @@
-using Retask.Application.DTOs.Responses.Auth;
 using Retask.Application.DTOs.Requests.Auth;
+using Retask.Application.DTOs.Responses.Auth;
 
 namespace Retask.Application.Interfaces;
 

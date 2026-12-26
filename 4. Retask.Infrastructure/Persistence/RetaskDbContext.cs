@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+
 using Retask.Domain.Entities;
 
 namespace Retask.Infrastructure.Persistence;

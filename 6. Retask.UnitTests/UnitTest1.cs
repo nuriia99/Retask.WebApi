@@ -1,4 +1,4 @@
-﻿namespace Retask.UnitTests
+namespace Retask.UnitTests
 {
     public class UnitTest1
     {
