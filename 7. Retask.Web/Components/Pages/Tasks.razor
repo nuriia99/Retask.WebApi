@@ -1,0 +1,219 @@
+@page "/tasks"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject ApiClient Api
+
+<PageTitle>Tasks - Retask</PageTitle>
+
+<h1>Tasks</h1>
+
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+
+@if (_message is not null)
+{
+    <div class="alert success">@_message</div>
+}
+
+<section class="card">
+    <h2>New task</h2>
+    @if (_projects.Count == 0)
+    {
+        <p class="muted">Create a project first in <a href="/projects">Projects</a>.</p>
+    }
+    else
+    {
+        <EditForm Model="_form" OnValidSubmit="CreateAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <label>
+                Title
+                <InputText @bind-Value="_form.Title" />
+            </label>
+            <label>
+                Description
+                <InputText @bind-Value="_form.Description" />
+            </label>
+            <div class="form-row">
+                <label>
+                    Estimated minutes
+                    <InputNumber @bind-Value="_form.EstimatedMinutes" />
+                </label>
+                <label>
+                    Recurrence days
+                    <InputNumber @bind-Value="_form.RecurrenceDays" />
+                </label>
+                <label>
+                    Priority
+                    <InputSelect @bind-Value="_form.Priority">
+                        <option value="@Priority.High">High</option>
+                        <option value="@Priority.Medium">Medium</option>
+                        <option value="@Priority.Low">Low</option>
+                    </InputSelect>
+                </label>
+                <label>
+                    Project
+                    <InputSelect @bind-Value="_form.ProjectId">
+                        <option value="0">Select project</option>
+                        @foreach (var project in _projects)
+                        {
+                            <option value="@project.Id">@project.Name</option>
+                        }
+                    </InputSelect>
+                </label>
+            </div>
+            <button type="submit">Create task</button>
+        </EditForm>
+    }
+</section>
+
+<section class="card">
+    <h2>Your tasks (@(_page?.TotalCount ?? 0))</h2>
+    @if (_page is null || _page.Items.Count == 0)
+    {
+        <p class="muted">No tasks yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Project</th>
+                    <th>Priority</th>
+                    <th>Minutes</th>
+                    <th>Every</th>
+                    <th>Active</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in _page.Items)
+                {
+                    <tr>
+                        <td>
+                            <strong>@task.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(task.Description))
+                            {
+                                <div class="muted">@task.Description</div>
+                            }
+                        </td>
+                        <td>@task.ProjectName</td>
+                        <td><span class="badge priority-@task.Priority.ToString().ToLowerInvariant()">@task.Priority</span></td>
+                        <td>@task.EstimatedMinutes</td>
+                        <td>@task.RecurrenceDays d</td>
+                        <td>@(task.IsActive ? "Yes" : "No")</td>
+                        <td class="actions">
+                            <button class="danger" @onclick="() => DeleteAsync(task.Id)">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="pagination">
+            <button @onclick="PreviousAsync" disabled="@(_pageNumber <= 1)">Previous</button>
+            <span>Page @_page.Page of @Math.Max(1, _page.TotalPages)</span>
+            <button @onclick="NextAsync" disabled="@(_pageNumber >= _page.TotalPages)">Next</button>
+        </div>
+    }
+</section>
+
+@code {
+    private const int PageSize = 10;
+
+    private CreateTaskForm _form = new();
+    private PagedResultDto<TaskDto>? _page;
+    private List<ProjectDto> _projects = [];
+    private int _pageNumber = 1;
+    private string? _error;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var tasksResult = await Api.GetTasksAsync(_pageNumber, PageSize);
+        if (!tasksResult.IsSuccess)
+        {
+            _error = tasksResult.Error!.GetMessage();
+            return;
+        }
+
+        _page = tasksResult.Value;
+
+        var projectsResult = await Api.GetProjectsAsync(1, 100);
+        if (!projectsResult.IsSuccess)
+        {
+            _error = projectsResult.Error!.GetMessage();
+            return;
+        }
+
+        _projects = projectsResult.Value!.Items;
+    }
+
+    private async Task CreateAsync()
+    {
+        _error = null;
+        _message = null;
+
+        var result = await Api.CreateTaskAsync(_form);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _message = $"Task '{result.Value!.Title}' created.";
+        _form = new CreateTaskForm();
+        _pageNumber = 1;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        _error = null;
+        _message = null;
+
+        var result = await Api.DeleteTaskAsync(id);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _message = "Task deleted.";
+        if (_page is not null && _pageNumber > 1 && _page.Items.Count == 1)
+        {
+            _pageNumber--;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task PreviousAsync()
+    {
+        if (_pageNumber <= 1)
+        {
+            return;
+        }
+
+        _pageNumber--;
+        await LoadAsync();
+    }
+
+    private async Task NextAsync()
+    {
+        if (_page is null || _pageNumber >= _page.TotalPages)
+        {
+            return;
+        }
+
+        _pageNumber++;
+        await LoadAsync();
+    }
+}

@@ -1,0 +1,5 @@
+# Excepciones justificadas para la mini auditoria de puertas traseras.
+# Formato: ruta|etiqueta|motivo
+7. Retask.Web/Services/ApiClient.cs|cliente/servidor de red|BFF server-side calls the Retask API over HTTP.
+7. Retask.Web/Extensions/BffApiExtensions.cs|cliente/servidor de red|Registers the typed HttpClient used by the BFF API client.
+tests/Retask.Web.Tests/Fakes/ApiClientFactory.cs|cliente/servidor de red|Unit tests use HttpClient with a stub message handler.

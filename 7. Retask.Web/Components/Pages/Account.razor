@@ -1,0 +1,71 @@
+@page "/account"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject ApiClient Api
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Account - Retask</PageTitle>
+
+<h1>Account</h1>
+
+<section class="card">
+    <h2>Profile</h2>
+    <p><strong>@_username</strong></p>
+    <p class="muted">@_email</p>
+</section>
+
+<section class="card">
+    <h2>Change password</h2>
+    @if (_error is not null)
+    {
+        <div class="alert error">@_error</div>
+    }
+    @if (_message is not null)
+    {
+        <div class="alert success">@_message</div>
+    }
+    <EditForm Model="_form" OnValidSubmit="ChangePasswordAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <label>
+            Current password
+            <InputText type="password" @bind-Value="_form.CurrentPassword" />
+        </label>
+        <label>
+            New password
+            <InputText type="password" @bind-Value="_form.NewPassword" />
+        </label>
+        <button type="submit">Update password</button>
+    </EditForm>
+</section>
+
+@code {
+    private ChangePasswordForm _form = new();
+    private string? _username;
+    private string? _email;
+    private string? _error;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        _username = state.User.Identity?.Name;
+        _email = state.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+    }
+
+    private async Task ChangePasswordAsync()
+    {
+        _error = null;
+        _message = null;
+
+        var result = await Api.ChangePasswordAsync(_form);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _message = "Password updated. Sign out and sign in again.";
+        _form = new ChangePasswordForm();
+    }
+}

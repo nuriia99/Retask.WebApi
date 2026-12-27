@@ -10,6 +10,7 @@ public class LayerDependencyTests
     private const string DomainProject = "3. Retask.Domain/Retask.Domain.csproj";
     private const string InfrastructureProject = "4. Retask.Infrastructure/Retask.Infrastructure.csproj";
     private const string XCuttingProject = "5. Retask.XCutting/Retask.XCutting.csproj";
+    private const string WebProject = "7. Retask.Web/Retask.Web.csproj";
 
     private static readonly string[] LayerFolders =
     [
@@ -17,7 +18,8 @@ public class LayerDependencyTests
         "2. Retask.Application",
         "3. Retask.Domain",
         "4. Retask.Infrastructure",
-        "5. Retask.XCutting"
+        "5. Retask.XCutting",
+        "7. Retask.Web"
     ];
 
     private static readonly Regex TypeDeclarationPattern = new(
@@ -177,6 +179,16 @@ public class LayerDependencyTests
             .ToArray();
 
         offendingFiles.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Web_DoesNotReferenceBackendLayersOrEntityFramework()
+    {
+        var project = LoadProject(WebProject);
+
+        ProjectReferences(project).Should().BeEmpty();
+        PackageReferences(project).Should().NotContain("Microsoft.EntityFrameworkCore");
+        PackageReferences(project).Should().NotContain("Npgsql.EntityFrameworkCore.PostgreSQL");
     }
 
     [Fact]

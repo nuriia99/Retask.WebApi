@@ -1,0 +1,58 @@
+@page "/register"
+@inject ApiClient Api
+@inject BffAuthService Auth
+@inject NavigationManager Navigation
+@inject IHttpContextAccessor HttpContextAccessor
+
+<PageTitle>Register - Retask</PageTitle>
+
+<section class="card auth-card">
+    <h1>Create account</h1>
+    @if (_error is not null)
+    {
+        <div class="alert error">@_error</div>
+    }
+    <EditForm Model="Form!" FormName="register-form" OnValidSubmit="HandleRegisterAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <label>
+            Username
+            <InputText @bind-Value="Form!.Username" />
+        </label>
+        <label>
+            Email
+            <InputText @bind-Value="Form!.Email" />
+        </label>
+        <label>
+            Password
+            <InputText type="password" @bind-Value="Form!.Password" />
+        </label>
+        <button type="submit" disabled="@_submitting">Register</button>
+    </EditForm>
+    <p class="muted">Already have an account? <a href="/login">Sign in</a></p>
+</section>
+
+@code {
+    [SupplyParameterFromForm] private RegisterForm? Form { get; set; }
+    private string? _error;
+    private bool _submitting;
+
+    protected override void OnInitialized() => Form ??= new RegisterForm();
+
+    private async Task HandleRegisterAsync()
+    {
+        _submitting = true;
+        _error = null;
+
+        var result = await Api.RegisterAsync(Form!);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            _submitting = false;
+            return;
+        }
+
+        await Auth.SignInAsync(HttpContextAccessor.HttpContext!, result.Value!);
+        Navigation.NavigateTo("/", forceLoad: true);
+    }
+}
