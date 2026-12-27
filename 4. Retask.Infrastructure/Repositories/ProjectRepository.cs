@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-
 using Retask.Domain.Entities;
 using Retask.Domain.Repositories;
 using Retask.Infrastructure.Persistence;
@@ -15,38 +14,41 @@ public class ProjectRepository : IProjectRepository
         _context = context;
     }
 
-    public async Task<Project?> GetByIdAsync(int id)
-    {
-        return await _context.Projects.FindAsync(id);
-    }
-
-    public async Task<List<Project>> GetAllByUserIdAsync(int userId)
+    public async Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         return await _context.Projects
-            .Where(p => p.CreatedByUserId == userId)
-            .ToListAsync();
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 
-    public async Task<Project> AddAsync(Project project)
+    public async Task<List<Project>> GetAllByUserIdAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Projects
+            .AsNoTracking()
+            .Where(p => p.CreatedByUserId == userId)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Project> AddAsync(Project project, CancellationToken cancellationToken = default)
     {
         _context.Projects.Add(project);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return project;
     }
 
-    public async Task UpdateAsync(Project project)
+    public async Task UpdateAsync(Project project, CancellationToken cancellationToken = default)
     {
         _context.Projects.Update(project);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var project = await _context.Projects.FindAsync(id);
+        var project = await _context.Projects.FindAsync([id], cancellationToken);
         if (project is not null)
         {
             _context.Projects.Remove(project);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 }

@@ -1,24 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Retask.Domain.Entities;
-using Retask.Infrastructure.Persistence;
 
 namespace Retask.Infrastructure.Tests.Persistence;
 
 public class RetaskDbContextModelTests
 {
-    private static RetaskDbContext CreateContext()
-    {
-        var options = new DbContextOptionsBuilder<RetaskDbContext>()
-            .UseNpgsql("Host=localhost;Database=retask_tests")
-            .Options;
-
-        return new RetaskDbContext(options);
-    }
-
     [Fact]
     public void Model_ContainsAllEntities()
     {
-        using var context = CreateContext();
+        using var context = TestDbContextFactory.Create();
 
         var entityTypes = context.Model.GetEntityTypes().Select(e => e.ClrType);
 
@@ -31,7 +21,7 @@ public class RetaskDbContextModelTests
     [Fact]
     public void User_Email_HasUniqueIndex()
     {
-        using var context = CreateContext();
+        using var context = TestDbContextFactory.Create();
         var user = context.Model.FindEntityType(typeof(User))!;
 
         var emailIndex = user.GetIndexes()
@@ -43,7 +33,7 @@ public class RetaskDbContextModelTests
     [Fact]
     public void User_Email_IsRequiredWithMaxLength()
     {
-        using var context = CreateContext();
+        using var context = TestDbContextFactory.Create();
 
         var email = context.Model.FindEntityType(typeof(User))!.FindProperty(nameof(User.Email))!;
 
@@ -54,7 +44,7 @@ public class RetaskDbContextModelTests
     [Fact]
     public void Project_CreatedByUser_DeleteBehavior_IsRestrict()
     {
-        using var context = CreateContext();
+        using var context = TestDbContextFactory.Create();
 
         var foreignKey = context.Model.FindEntityType(typeof(Project))!
             .GetForeignKeys()
@@ -66,7 +56,7 @@ public class RetaskDbContextModelTests
     [Fact]
     public void TaskItem_Project_DeleteBehavior_IsCascade()
     {
-        using var context = CreateContext();
+        using var context = TestDbContextFactory.Create();
 
         var foreignKey = context.Model.FindEntityType(typeof(TaskItem))!
             .GetForeignKeys()
@@ -78,7 +68,7 @@ public class RetaskDbContextModelTests
     [Fact]
     public void TaskItem_CreatedByUser_DeleteBehavior_IsRestrict()
     {
-        using var context = CreateContext();
+        using var context = TestDbContextFactory.Create();
 
         var foreignKey = context.Model.FindEntityType(typeof(TaskItem))!
             .GetForeignKeys()
@@ -90,7 +80,7 @@ public class RetaskDbContextModelTests
     [Fact]
     public void TaskCompletion_TaskItem_DeleteBehavior_IsCascade()
     {
-        using var context = CreateContext();
+        using var context = TestDbContextFactory.Create();
 
         var foreignKey = context.Model.FindEntityType(typeof(TaskCompletion))!
             .GetForeignKeys()
@@ -102,7 +92,7 @@ public class RetaskDbContextModelTests
     [Fact]
     public void TaskItem_Priority_IsStoredAsInt()
     {
-        using var context = CreateContext();
+        using var context = TestDbContextFactory.Create();
 
         var priority = context.Model.FindEntityType(typeof(TaskItem))!.FindProperty(nameof(TaskItem.Priority))!;
 

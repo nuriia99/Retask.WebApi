@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
-using Retask.Application.Services;
 using Retask.Domain.Constants;
+using Retask.WebApi.Services;
 
-namespace Retask.Application.Tests.Services;
+namespace Retask.Presentation.Tests.Services;
 
 public class CurrentUserServiceTests
 {

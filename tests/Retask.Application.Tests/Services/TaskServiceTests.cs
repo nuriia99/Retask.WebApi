@@ -142,6 +142,7 @@ public class TaskServiceTests
         result.Value!.Title.Should().Be("Write docs");
         result.Value.EstimatedMinutes.Should().Be(25);
         result.Value.Priority.Should().Be(Priority.High);
+        result.Value.ProjectName.Should().Be("Project 5");
         var created = _tasks.Tasks.Should().ContainSingle().Subject;
         created.CreatedByUserId.Should().Be(OwnerId);
         created.ProjectId.Should().Be(5);

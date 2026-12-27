@@ -1,10 +1,10 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
+using Retask.Application.Interfaces;
 using Retask.Domain.Constants;
 
-namespace Retask.Application.Services;
+namespace Retask.WebApi.Services;
 
-public class CurrentUserService : Interfaces.ICurrentUserService
+public class CurrentUserService : ICurrentUserService
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
 

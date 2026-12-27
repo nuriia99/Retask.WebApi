@@ -58,9 +58,12 @@ public class LayerDependencyTests
         references.Should().HaveCount(2);
         references.Should().Contain(path => path.EndsWith("Retask.Domain.csproj"));
         references.Should().Contain(path => path.EndsWith("Retask.XCutting.csproj"));
+        FrameworkReferences(project).Should().BeEmpty();
         PackageReferences(project).Should().NotContain("Microsoft.EntityFrameworkCore");
         PackageReferences(project).Should().NotContain("Microsoft.AspNetCore.Http");
         PackageReferences(project).Should().NotContain("Microsoft.AspNetCore.Http.Abstractions");
+        PackageReferences(project).Should().NotContain("System.IdentityModel.Tokens.Jwt");
+        PackageReferences(project).Should().NotContain("Microsoft.IdentityModel.Tokens");
     }
 
     [Fact]
@@ -70,7 +73,8 @@ public class LayerDependencyTests
         {
             "using Retask.Infrastructure",
             "using Retask.WebApi",
-            "using Microsoft.EntityFrameworkCore"
+            "using Microsoft.EntityFrameworkCore",
+            "using Microsoft.AspNetCore"
         };
 
         var offendingFiles = FindFilesContaining("2. Retask.Application", forbidden);
@@ -79,20 +83,24 @@ public class LayerDependencyTests
     }
 
     [Fact]
-    public void Infrastructure_ReferencesOnlyDomain()
+    public void Infrastructure_ReferencesOnlyDomainAndApplication()
     {
         var project = LoadProject(InfrastructureProject);
+        var references = ProjectReferences(project);
 
-        ProjectReferences(project).Should().OnlyContain(path => path.EndsWith("Retask.Domain.csproj"));
+        references.Should().HaveCount(2);
+        references.Should().Contain(path => path.EndsWith("Retask.Domain.csproj"));
+        references.Should().Contain(path => path.EndsWith("Retask.Application.csproj"));
         PackageReferences(project).Should().NotContain("Microsoft.AspNetCore.Authentication.JwtBearer");
     }
 
     [Fact]
-    public void Infrastructure_DoesNotUseApplicationOrPresentationNamespaces()
+    public void Infrastructure_DoesNotUseApplicationServicesDtosOrPresentation()
     {
         var forbidden = new[]
         {
-            "using Retask.Application",
+            "using Retask.Application.Services",
+            "using Retask.Application.DTOs",
             "using Retask.WebApi"
         };
 
@@ -196,6 +204,13 @@ public class LayerDependencyTests
     private static string[] PackageReferences(XDocument project)
     {
         return project.Descendants("PackageReference")
+            .Select(element => (string)element.Attribute("Include")!)
+            .ToArray();
+    }
+
+    private static string[] FrameworkReferences(XDocument project)
+    {
+        return project.Descendants("FrameworkReference")
             .Select(element => (string)element.Attribute("Include")!)
             .ToArray();
     }

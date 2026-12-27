@@ -23,17 +23,17 @@ internal sealed class FakeUserRepository : IUserRepository
         }
     }
 
-    public Task<User?> GetByEmailAsync(string email)
+    public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         return Task.FromResult(_users.FirstOrDefault(u => u.Email == email));
     }
 
-    public Task<User?> GetByIdAsync(int id)
+    public Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         return Task.FromResult(_users.FirstOrDefault(u => u.Id == id));
     }
 
-    public Task<User> AddAsync(User user)
+    public Task<User> AddAsync(User user, CancellationToken cancellationToken = default)
     {
         if (user.Id == 0)
         {

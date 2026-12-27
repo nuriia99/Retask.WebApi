@@ -20,32 +20,32 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpGet]
-    public Task<OperationResult<List<ProjectDto>>> GetAll()
+    public Task<OperationResult<List<ProjectDto>>> GetAll(CancellationToken cancellationToken)
     {
-        return _projectService.GetAllAsync();
+        return _projectService.GetAllAsync(cancellationToken);
     }
 
     [HttpGet("{id}")]
-    public Task<OperationResult<ProjectDto>> GetById(int id)
+    public Task<OperationResult<ProjectDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        return _projectService.GetByIdAsync(id);
+        return _projectService.GetByIdAsync(id, cancellationToken);
     }
 
     [HttpPost]
-    public Task<OperationResult<ProjectDto>> Create([FromBody] CreateProjectRequest request)
+    public Task<OperationResult<ProjectDto>> Create([FromBody] CreateProjectRequest request, CancellationToken cancellationToken)
     {
-        return _projectService.CreateAsync(request);
+        return _projectService.CreateAsync(request, cancellationToken);
     }
 
     [HttpPut("{id}")]
-    public Task<OperationResult> Update(int id, [FromBody] UpdateProjectRequest request)
+    public Task<OperationResult> Update(int id, [FromBody] UpdateProjectRequest request, CancellationToken cancellationToken)
     {
-        return _projectService.UpdateAsync(id, request);
+        return _projectService.UpdateAsync(id, request, cancellationToken);
     }
 
     [HttpDelete("{id}")]
-    public Task<OperationResult> Delete(int id)
+    public Task<OperationResult> Delete(int id, CancellationToken cancellationToken)
     {
-        return _projectService.DeleteAsync(id);
+        return _projectService.DeleteAsync(id, cancellationToken);
     }
 }

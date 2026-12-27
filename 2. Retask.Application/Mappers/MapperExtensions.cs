@@ -13,6 +13,11 @@ public static class MapperExtensions
 
     public static TaskDto ToDto(this TaskItem task)
     {
+        return task.ToDto(task.Project?.Name ?? string.Empty);
+    }
+
+    public static TaskDto ToDto(this TaskItem task, string projectName)
+    {
         return new TaskDto(
             task.Id,
             task.Title,
@@ -24,7 +29,7 @@ public static class MapperExtensions
             task.CreatedAt,
             task.LastCompletedDate,
             task.ProjectId,
-            task.Project?.Name ?? string.Empty);
+            projectName);
     }
 
     public static PlannedTaskDto ToPlannedDto(this TaskItem task)

@@ -20,38 +20,38 @@ public class TasksController : ControllerBase
     }
 
     [HttpGet]
-    public Task<OperationResult<List<TaskDto>>> GetAll()
+    public Task<OperationResult<List<TaskDto>>> GetAll(CancellationToken cancellationToken)
     {
-        return _taskService.GetAllAsync();
+        return _taskService.GetAllAsync(cancellationToken);
     }
 
     [HttpGet("{id}")]
-    public Task<OperationResult<TaskDto>> GetById(int id)
+    public Task<OperationResult<TaskDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        return _taskService.GetByIdAsync(id);
+        return _taskService.GetByIdAsync(id, cancellationToken);
     }
 
     [HttpGet("project/{projectId}")]
-    public Task<OperationResult<List<TaskDto>>> GetByProjectId(int projectId)
+    public Task<OperationResult<List<TaskDto>>> GetByProjectId(int projectId, CancellationToken cancellationToken)
     {
-        return _taskService.GetByProjectIdAsync(projectId);
+        return _taskService.GetByProjectIdAsync(projectId, cancellationToken);
     }
 
     [HttpPost]
-    public Task<OperationResult<TaskDto>> Create([FromBody] CreateTaskRequest request)
+    public Task<OperationResult<TaskDto>> Create([FromBody] CreateTaskRequest request, CancellationToken cancellationToken)
     {
-        return _taskService.CreateAsync(request);
+        return _taskService.CreateAsync(request, cancellationToken);
     }
 
     [HttpPut("{id}")]
-    public Task<OperationResult> Update(int id, [FromBody] UpdateTaskRequest request)
+    public Task<OperationResult> Update(int id, [FromBody] UpdateTaskRequest request, CancellationToken cancellationToken)
     {
-        return _taskService.UpdateAsync(id, request);
+        return _taskService.UpdateAsync(id, request, cancellationToken);
     }
 
     [HttpDelete("{id}")]
-    public Task<OperationResult> Delete(int id)
+    public Task<OperationResult> Delete(int id, CancellationToken cancellationToken)
     {
-        return _taskService.DeleteAsync(id);
+        return _taskService.DeleteAsync(id, cancellationToken);
     }
 }

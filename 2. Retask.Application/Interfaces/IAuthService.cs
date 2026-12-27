@@ -6,7 +6,7 @@ namespace Retask.Application.Interfaces;
 
 public interface IAuthService
 {
-    Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request);
+    Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
 
-    Task<OperationResult<AuthResponse>> LoginAsync(LoginRequest request);
+    Task<OperationResult<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
 }

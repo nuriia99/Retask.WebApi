@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-
 using Retask.Domain.Entities;
 using Retask.Domain.Repositories;
 using Retask.Infrastructure.Persistence;
@@ -15,29 +14,31 @@ public class TaskCompletionRepository : ITaskCompletionRepository
         _context = context;
     }
 
-    public async Task<TaskCompletion> AddAsync(TaskCompletion completion)
+    public async Task<TaskCompletion> AddAsync(TaskCompletion completion, CancellationToken cancellationToken = default)
     {
         _context.TaskCompletions.Add(completion);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return completion;
     }
 
-    public async Task<List<TaskCompletion>> GetByTaskItemIdAsync(int taskItemId)
+    public async Task<List<TaskCompletion>> GetByTaskItemIdAsync(int taskItemId, CancellationToken cancellationToken = default)
     {
         return await _context.TaskCompletions
+            .AsNoTracking()
             .Where(c => c.TaskItemId == taskItemId)
             .OrderByDescending(c => c.CompletedAt)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<List<TaskCompletion>> GetByDateAsync(DateTime date)
+    public async Task<List<TaskCompletion>> GetByDateAsync(DateTime date, CancellationToken cancellationToken = default)
     {
         var startOfDay = date.Date;
         var endOfDay = startOfDay.AddDays(1);
 
         return await _context.TaskCompletions
+            .AsNoTracking()
             .Include(c => c.TaskItem)
             .Where(c => c.CompletedAt >= startOfDay && c.CompletedAt < endOfDay)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 }
