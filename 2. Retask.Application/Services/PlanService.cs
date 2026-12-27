@@ -22,11 +22,16 @@ public class PlanService : IPlanService
         _currentUser = currentUser;
     }
 
-    public async Task<PlanResponse> GetDailyPlanAsync(int availableMinutes)
+    public async Task<OperationResult<PlanResponse>> GetDailyPlanAsync(int availableMinutes)
     {
-        var userId = _currentUser.UserId!.Value;
+        var userId = _currentUser.UserId;
+        if (userId is null)
+        {
+            return OperationResult<PlanResponse>.Failure(Errors.Unauthenticated);
+        }
+
         var today = DateTime.UtcNow.Date;
-        var dueTasks = await _taskRepository.GetDueTasksAsync(today, userId);
+        var dueTasks = await _taskRepository.GetDueTasksAsync(today, userId.Value);
 
         var sorted = dueTasks
             .OrderBy(t => t.Priority)
@@ -47,18 +52,23 @@ public class PlanService : IPlanService
 
         var totalPlanned = availableMinutes - remaining;
 
-        return new PlanResponse(availableMinutes, totalPlanned, planned);
+        return OperationResult<PlanResponse>.Success(new PlanResponse(availableMinutes, totalPlanned, planned));
     }
 
     public async Task<OperationResult> MarkCompletionAsync(MarkCompletionRequest request)
     {
+        if (!_currentUser.IsAuthenticated)
+        {
+            return OperationResult.Failure(Errors.Unauthenticated);
+        }
+
         var task = await _taskRepository.GetByIdAsync(request.TaskItemId);
         if (task is null)
         {
             return OperationResult.Failure(Errors.TaskNotFound);
         }
 
-        if (!IsOwnerOrAdmin(task.CreatedByUserId))
+        if (!_currentUser.CanAccess(task.CreatedByUserId))
         {
             return OperationResult.Failure(Errors.Forbidden);
         }
@@ -80,10 +90,5 @@ public class PlanService : IPlanService
         }
 
         return OperationResult.Success();
-    }
-
-    private bool IsOwnerOrAdmin(int createdByUserId)
-    {
-        return _currentUser.IsAdmin || _currentUser.UserId == createdByUserId;
     }
 }

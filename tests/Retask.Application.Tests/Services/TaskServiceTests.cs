@@ -12,12 +12,13 @@ public class TaskServiceTests
     private const int OwnerId = 1;
 
     private readonly FakeTaskItemRepository _tasks = new();
+    private readonly FakeProjectRepository _projects = new();
     private readonly FakeCurrentUserService _currentUser = new() { UserId = OwnerId };
     private readonly TaskService _sut;
 
     public TaskServiceTests()
     {
-        _sut = new TaskService(_tasks, _currentUser);
+        _sut = new TaskService(_tasks, _projects, _currentUser);
     }
 
     [Fact]
@@ -25,9 +26,21 @@ public class TaskServiceTests
     {
         _tasks.Seed(CreateTask(1, OwnerId), CreateTask(2, 2));
 
-        var tasks = await _sut.GetAllAsync();
+        var result = await _sut.GetAllAsync();
 
-        tasks.Select(t => t.Id).Should().Equal(1);
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Select(t => t.Id).Should().Equal(1);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.GetAllAsync();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
     }
 
     [Fact]
@@ -63,22 +76,65 @@ public class TaskServiceTests
     }
 
     [Fact]
-    public async Task GetByProjectIdAsync_ReturnsOnlyTasksVisibleToCurrentUser()
+    public async Task GetByProjectIdAsync_WhenProjectIsOwned_ReturnsItsTasks()
     {
+        _projects.Seed(CreateProject(5, OwnerId), CreateProject(6, OwnerId));
         _tasks.Seed(
             CreateTask(1, OwnerId, projectId: 5),
-            CreateTask(2, 2, projectId: 5),
+            CreateTask(2, OwnerId, projectId: 5),
             CreateTask(3, OwnerId, projectId: 6));
 
-        var tasks = await _sut.GetByProjectIdAsync(5);
+        var result = await _sut.GetByProjectIdAsync(5);
 
-        tasks.Select(t => t.Id).Should().Equal(1);
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Select(t => t.Id).Should().Equal(1, 2);
+    }
+
+    [Fact]
+    public async Task GetByProjectIdAsync_WhenProjectDoesNotExist_ReturnsProjectNotFound()
+    {
+        var result = await _sut.GetByProjectIdAsync(99);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.ProjectNotFound);
+    }
+
+    [Fact]
+    public async Task GetByProjectIdAsync_WhenProjectBelongsToAnotherUser_ReturnsForbidden()
+    {
+        _projects.Seed(CreateProject(5, 2));
+        _tasks.Seed(CreateTask(1, 2, projectId: 5));
+
+        var result = await _sut.GetByProjectIdAsync(5);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Forbidden);
+    }
+
+    [Fact]
+    public async Task GetByProjectIdAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.GetByProjectIdAsync(5);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
     }
 
     [Fact]
     public async Task CreateAsync_AssignsOwnerAndReturnsDto()
     {
-        var request = new CreateTaskRequest { Title = "Write docs", Description = "Desc", EstimatedMinutes = 25, RecurrenceDays = 3, Priority = Priority.High, ProjectId = 5 };
+        _projects.Seed(CreateProject(5, OwnerId));
+        var request = new CreateTaskRequest
+        {
+            Title = "Write docs",
+            Description = "Desc",
+            EstimatedMinutes = 25,
+            RecurrenceDays = 3,
+            Priority = Priority.High,
+            ProjectId = 5
+        };
 
         var result = await _sut.CreateAsync(request);
 
@@ -89,6 +145,81 @@ public class TaskServiceTests
         var created = _tasks.Tasks.Should().ContainSingle().Subject;
         created.CreatedByUserId.Should().Be(OwnerId);
         created.ProjectId.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenProjectDoesNotExist_ReturnsProjectNotFound()
+    {
+        var result = await _sut.CreateAsync(new CreateTaskRequest
+        {
+            Title = "Task",
+            EstimatedMinutes = 10,
+            RecurrenceDays = 1,
+            Priority = Priority.Medium,
+            ProjectId = 99
+        });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.ProjectNotFound);
+        _tasks.Tasks.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenProjectBelongsToAnotherUser_ReturnsForbidden()
+    {
+        _projects.Seed(CreateProject(5, 2));
+
+        var result = await _sut.CreateAsync(new CreateTaskRequest
+        {
+            Title = "Task",
+            EstimatedMinutes = 10,
+            RecurrenceDays = 1,
+            Priority = Priority.Medium,
+            ProjectId = 5
+        });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Forbidden);
+        _tasks.Tasks.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenCurrentUserIsAdmin_AllowsAnotherUsersProject()
+    {
+        _currentUser.UserId = 2;
+        _currentUser.IsAdmin = true;
+        _projects.Seed(CreateProject(5, OwnerId));
+
+        var result = await _sut.CreateAsync(new CreateTaskRequest
+        {
+            Title = "Task",
+            EstimatedMinutes = 10,
+            RecurrenceDays = 1,
+            Priority = Priority.Medium,
+            ProjectId = 5
+        });
+
+        result.IsSuccess.Should().BeTrue();
+        _tasks.Tasks.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+        _projects.Seed(CreateProject(5, OwnerId));
+
+        var result = await _sut.CreateAsync(new CreateTaskRequest
+        {
+            Title = "Task",
+            EstimatedMinutes = 10,
+            RecurrenceDays = 1,
+            Priority = Priority.Medium,
+            ProjectId = 5
+        });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
     }
 
     [Fact]
@@ -105,8 +236,9 @@ public class TaskServiceTests
     {
         var task = CreateTask(1, 2);
         _tasks.Seed(task);
+        _projects.Seed(CreateProject(5, 2));
 
-        var result = await _sut.UpdateAsync(1, CreateUpdateRequest("Hacked"));
+        var result = await _sut.UpdateAsync(1, CreateUpdateRequest());
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.Forbidden);
@@ -117,7 +249,8 @@ public class TaskServiceTests
     [Fact]
     public async Task UpdateAsync_WhenOwned_UpdatesTaskAndReturnsSuccess()
     {
-        var task = CreateTask(1, OwnerId);
+        _projects.Seed(CreateProject(5, OwnerId));
+        var task = CreateTask(1, OwnerId, projectId: 5);
         _tasks.Seed(task);
 
         var result = await _sut.UpdateAsync(1, CreateUpdateRequest("Updated"));
@@ -126,6 +259,35 @@ public class TaskServiceTests
         task.Title.Should().Be("Updated");
         task.IsActive.Should().BeFalse();
         _tasks.UpdatedTasks.Should().ContainSingle().Which.Should().BeSameAs(task);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTargetProjectDoesNotExist_ReturnsProjectNotFound()
+    {
+        var task = CreateTask(1, OwnerId, projectId: 5);
+        _tasks.Seed(task);
+
+        var result = await _sut.UpdateAsync(1, CreateUpdateRequest(projectId: 99));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.ProjectNotFound);
+        task.Title.Should().Be("Task");
+        _tasks.UpdatedTasks.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenTargetProjectBelongsToAnotherUser_ReturnsForbidden()
+    {
+        _projects.Seed(CreateProject(5, OwnerId), CreateProject(6, 2));
+        var task = CreateTask(1, OwnerId, projectId: 5);
+        _tasks.Seed(task);
+
+        var result = await _sut.UpdateAsync(1, CreateUpdateRequest(projectId: 6));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Forbidden);
+        task.ProjectId.Should().Be(5);
+        _tasks.UpdatedTasks.Should().BeEmpty();
     }
 
     [Fact]
@@ -160,9 +322,23 @@ public class TaskServiceTests
         _tasks.Tasks.Should().BeEmpty();
     }
 
-    private static UpdateTaskRequest CreateUpdateRequest(string title = "Updated")
+    private static UpdateTaskRequest CreateUpdateRequest(string title = "Updated", int projectId = 5)
     {
-        return new UpdateTaskRequest { Title = title, Description = "Updated description", EstimatedMinutes = 45, RecurrenceDays = 7, Priority = Priority.Low, ProjectId = 5, IsActive = false };
+        return new UpdateTaskRequest
+        {
+            Title = title,
+            Description = "Updated description",
+            EstimatedMinutes = 45,
+            RecurrenceDays = 7,
+            Priority = Priority.Low,
+            ProjectId = projectId,
+            IsActive = false
+        };
+    }
+
+    private static Project CreateProject(int id, int ownerId)
+    {
+        return new Project { Id = id, Name = $"Project {id}", CreatedByUserId = ownerId };
     }
 
     private static TaskItem CreateTask(int id, int ownerId, int projectId = 1, string projectName = "Inbox")

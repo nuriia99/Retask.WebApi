@@ -24,9 +24,33 @@ public class ProjectServiceTests
     {
         _projects.Seed(CreateProject(1, OwnerId, "Mine"), CreateProject(2, 2, "Other"));
 
-        var projects = await _sut.GetAllAsync();
+        var result = await _sut.GetAllAsync();
 
-        projects.Select(p => p.Id).Should().Equal(1);
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Select(p => p.Id).Should().Equal(1);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.GetAllAsync();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.CreateAsync(new CreateProjectRequest { Name = "Home" });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+        _projects.Projects.Should().BeEmpty();
     }
 
     [Fact]

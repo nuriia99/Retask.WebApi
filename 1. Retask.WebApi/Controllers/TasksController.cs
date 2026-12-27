@@ -20,7 +20,7 @@ public class TasksController : ControllerBase
     }
 
     [HttpGet]
-    public Task<List<TaskDto>> GetAll()
+    public Task<OperationResult<List<TaskDto>>> GetAll()
     {
         return _taskService.GetAllAsync();
     }
@@ -32,7 +32,7 @@ public class TasksController : ControllerBase
     }
 
     [HttpGet("project/{projectId}")]
-    public Task<List<TaskDto>> GetByProjectId(int projectId)
+    public Task<OperationResult<List<TaskDto>>> GetByProjectId(int projectId)
     {
         return _taskService.GetByProjectIdAsync(projectId);
     }

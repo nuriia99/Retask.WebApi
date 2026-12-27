@@ -7,7 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
-builder.Services.AddAuthorizationPolicies();
+builder.Services.AddAuthorization();
 
 builder.Services.AddPresentationControllers();
 builder.Services.AddOpenApiDocumentation();

@@ -6,7 +6,7 @@ namespace Retask.Application.Interfaces;
 
 public interface IPlanService
 {
-    Task<PlanResponse> GetDailyPlanAsync(int availableMinutes);
+    Task<OperationResult<PlanResponse>> GetDailyPlanAsync(int availableMinutes);
 
     Task<OperationResult> MarkCompletionAsync(MarkCompletionRequest request);
 }
