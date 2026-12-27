@@ -44,7 +44,7 @@ public sealed class JwtTokenService : ITokenService
 
     public GeneratedRefreshToken GenerateRefreshToken()
     {
-        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(64));
         return new GeneratedRefreshToken(token, DateTime.UtcNow.AddDays(_settings.RefreshTokenExpiresDays));
     }
 
