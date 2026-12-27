@@ -16,6 +16,8 @@ public class RequestValidationTests
     {
         new LoginRequest { Email = "demo@example.com", Password = ValidSecret },
         new RegisterRequest { Username = "demo", Email = "demo@example.com", Password = ValidSecret },
+        new RefreshTokenRequest { RefreshToken = "refresh-token" },
+        new LogoutRequest { RefreshToken = "refresh-token" },
         new CreateProjectRequest { Name = "Project", Description = "Description" },
         new UpdateProjectRequest { Name = "Project", Description = null },
         new CreateTaskRequest
@@ -48,6 +50,8 @@ public class RequestValidationTests
         { new RegisterRequest { Username = string.Empty, Email = "demo@example.com", Password = ValidSecret }, "Username" },
         { new RegisterRequest { Username = "demo", Email = "not-an-email", Password = ValidSecret }, "Email" },
         { new RegisterRequest { Username = "demo", Email = "demo@example.com", Password = ShortSecret }, "Password" },
+        { new RefreshTokenRequest { RefreshToken = string.Empty }, "RefreshToken" },
+        { new LogoutRequest { RefreshToken = string.Empty }, "RefreshToken" },
         { new CreateProjectRequest { Name = string.Empty }, "Name" },
         { new CreateProjectRequest { Name = "Project", Description = new string('x', 1001) }, "Description" },
         { new UpdateProjectRequest { Name = string.Empty }, "Name" },

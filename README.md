@@ -9,7 +9,7 @@ Given a set of tasks and the number of hours available, Retask sorts them by pri
 - Task list with priority, estimated duration and recurrence
 - Daily planning based on available minutes
 - Projects and tasks with per-user ownership (admins can access everything)
-- JWT authentication with BCrypt password hashing
+- JWT authentication with refresh token rotation, logout and BCrypt password hashing
 - Validation, `OperationResult` and `ProblemDetails` error responses
 - Health checks, CORS, rate limiting on auth endpoints, JSON logging and optional OpenTelemetry (OTLP)
 
@@ -51,7 +51,7 @@ Non-secret settings live in `1. Retask.WebApi/appsettings.json`:
 | Section | Keys | Notes |
 |---|---|---|
 | `ConnectionStrings` | `DefaultConnection` | Placeholder only; override with user-secrets, environment variable `ConnectionStrings__DefaultConnection` or a vault |
-| `Jwt` | `Key`, `Issuer`, `Audience`, `ExpiresDays` | `Key` must be at least 32 characters; values are validated at startup |
+| `Jwt` | `Key`, `Issuer`, `Audience`, `ExpiresDays`, `RefreshTokenExpiresDays` | `Key` must be at least 32 characters; values are validated at startup |
 | `Cors` | `AllowedOrigins` | Array of allowed origins; empty disallows cross-origin browser calls |
 | `RateLimiting` | `AuthPermitLimit`, `AuthWindowSeconds` | Per-IP fixed window for `/api/auth/*` (default 10 requests per 60s) |
 | `OpenTelemetry` | `ServiceName`, `OtlpEndpoint` | Traces and metrics are always collected; OTLP export is enabled only when `OtlpEndpoint` is set |
@@ -80,7 +80,7 @@ The image is built and verified in CI by the `docker-build` job.
 
 ## API and errors
 
-- Auth: `POST /api/auth/register`, `POST /api/auth/login` (rate limited)
+- Auth: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout` (rate limited)
 - Projects: `GET/POST /api/projects`, `GET/PUT/DELETE /api/projects/{id}`
 - Tasks: `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, `GET /api/tasks/project/{projectId}`, `GET /api/tasks/{id}/completions`
 - Plan: `POST /api/plan`, `POST /api/plan/complete`
