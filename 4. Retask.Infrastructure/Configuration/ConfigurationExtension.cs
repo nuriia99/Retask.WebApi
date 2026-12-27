@@ -11,10 +11,15 @@ namespace Retask.Infrastructure.Configuration;
 
 public static class ConfigurationExtension
 {
+    public const string DatabaseHealthCheckName = "database";
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddDbContext<RetaskDbContext>(options =>
             options.UseNpgsql(config.GetConnectionString("DefaultConnection")));
+
+        services.AddHealthChecks()
+            .AddDbContextCheck<RetaskDbContext>(DatabaseHealthCheckName);
 
         services.AddOptions<JwtSettings>()
             .Bind(config.GetSection(JwtSettings.SectionName))
