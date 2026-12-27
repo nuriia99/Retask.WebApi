@@ -103,6 +103,14 @@ Apply migrations (uses the connection string from configuration/user-secrets):
 bash scripts/apply-migrations.sh
 ```
 
+On Windows PowerShell, use Git Bash explicitly (the `bash` command on PATH may be the WSL stub) or run `dotnet ef` directly:
+
+```powershell
+& "$env:ProgramFiles\Git\bin\bash.exe" scripts/apply-migrations.sh
+
+dotnet ef database update --project "4. Retask.Infrastructure/Retask.Infrastructure.csproj" --startup-project "1. Retask.WebApi/Retask.WebApi.csproj"
+```
+
 ## Tests and quality
 
 ```bash
