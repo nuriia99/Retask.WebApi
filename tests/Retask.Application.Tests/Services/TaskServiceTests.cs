@@ -1,3 +1,4 @@
+using Retask.Application.DTOs.Requests.Common;
 using Retask.Application.DTOs.Requests.Task;
 using Retask.Application.Services;
 using Retask.Application.Tests.Fakes;
@@ -27,10 +28,26 @@ public class TaskServiceTests
     {
         _tasks.Seed(CreateTask(1, OwnerId), CreateTask(2, 2));
 
-        var result = await _sut.GetAllAsync();
+        var result = await _sut.GetAllAsync(new PaginationQuery());
 
         result.IsSuccess.Should().BeTrue();
-        result.Value!.Select(t => t.Id).Should().Equal(1);
+        result.Value!.Items.Select(t => t.Id).Should().Equal(1);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ReturnsRequestedPageWithTotalCount()
+    {
+        _tasks.Seed(CreateTask(1, OwnerId), CreateTask(2, OwnerId), CreateTask(3, OwnerId), CreateTask(4, 2));
+
+        var result = await _sut.GetAllAsync(new PaginationQuery { Page = 2, PageSize = 2 });
+
+        result.IsSuccess.Should().BeTrue();
+        var page = result.Value!;
+        page.Items.Select(t => t.Id).Should().Equal(3);
+        page.Page.Should().Be(2);
+        page.PageSize.Should().Be(2);
+        page.TotalCount.Should().Be(3);
+        page.TotalPages.Should().Be(2);
     }
 
     [Fact]
@@ -38,7 +55,7 @@ public class TaskServiceTests
     {
         _currentUser.UserId = null;
 
-        var result = await _sut.GetAllAsync();
+        var result = await _sut.GetAllAsync(new PaginationQuery());
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.Unauthenticated);

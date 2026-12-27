@@ -6,7 +6,11 @@ public interface ITaskItemRepository
 {
     Task<TaskItem?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<List<TaskItem>> GetAllByUserIdAsync(int userId, CancellationToken cancellationToken = default);
+    Task<(List<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
+        int userId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 
     Task<List<TaskItem>> GetDueTasksAsync(DateTime date, int userId, CancellationToken cancellationToken = default);
 

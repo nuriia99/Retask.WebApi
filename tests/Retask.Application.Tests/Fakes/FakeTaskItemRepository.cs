@@ -30,9 +30,19 @@ internal sealed class FakeTaskItemRepository : ITaskItemRepository
         return Task.FromResult(_tasks.FirstOrDefault(t => t.Id == id));
     }
 
-    public Task<List<TaskItem>> GetAllByUserIdAsync(int userId, CancellationToken cancellationToken = default)
+    public Task<(List<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
+        int userId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(_tasks.Where(t => t.CreatedByUserId == userId).ToList());
+        var query = _tasks
+            .Where(t => t.CreatedByUserId == userId)
+            .OrderBy(t => t.Id)
+            .ToList();
+        var items = query.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+        return Task.FromResult((items, query.Count));
     }
 
     public Task<List<TaskItem>> GetDueTasksAsync(DateTime date, int userId, CancellationToken cancellationToken = default)

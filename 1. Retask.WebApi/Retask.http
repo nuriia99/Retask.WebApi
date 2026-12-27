@@ -52,7 +52,12 @@ Content-Type: application/json
 
 ###
 
-GET {{Retask_HostAddress}}/api/projects
+GET {{Retask_HostAddress}}/api/projects?page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+###
+
+GET {{Retask_HostAddress}}/api/tasks?page=1&pageSize=20
 Authorization: Bearer {{token}}
 
 ###

@@ -1,4 +1,6 @@
+using Retask.Application.DTOs.Requests.Common;
 using Retask.Application.DTOs.Requests.Project;
+using Retask.Application.DTOs.Responses.Common;
 using Retask.Application.DTOs.Responses.Project;
 using Retask.Application.Interfaces;
 using Retask.Application.Mappers;
@@ -19,16 +21,25 @@ public class ProjectService : IProjectService
         _currentUser = currentUser;
     }
 
-    public async Task<OperationResult<List<ProjectDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<OperationResult<PagedResult<ProjectDto>>> GetAllAsync(PaginationQuery query, CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.UserId;
         if (userId is null)
         {
-            return OperationResult<List<ProjectDto>>.Failure(Errors.Unauthenticated);
+            return OperationResult<PagedResult<ProjectDto>>.Failure(Errors.Unauthenticated);
         }
 
-        var projects = await _projectRepository.GetAllByUserIdAsync(userId.Value, cancellationToken);
-        return OperationResult<List<ProjectDto>>.Success(projects.Select(p => p.ToDto()).ToList());
+        var (projects, totalCount) = await _projectRepository.GetPagedByUserIdAsync(
+            userId.Value,
+            query.Page,
+            query.PageSize,
+            cancellationToken);
+
+        return OperationResult<PagedResult<ProjectDto>>.Success(new PagedResult<ProjectDto>(
+            projects.Select(p => p.ToDto()).ToList(),
+            query.Page,
+            query.PageSize,
+            totalCount));
     }
 
     public async Task<OperationResult<ProjectDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)

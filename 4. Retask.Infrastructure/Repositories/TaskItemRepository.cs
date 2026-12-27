@@ -22,13 +22,25 @@ public class TaskItemRepository : ITaskItemRepository
             .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
     }
 
-    public async Task<List<TaskItem>> GetAllByUserIdAsync(int userId, CancellationToken cancellationToken = default)
+    public async Task<(List<TaskItem> Items, int TotalCount)> GetPagedByUserIdAsync(
+        int userId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
     {
-        return await _context.TaskItems
+        var query = _context.TaskItems
             .AsNoTracking()
+            .Where(t => t.CreatedByUserId == userId);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
             .Include(t => t.Project)
-            .Where(t => t.CreatedByUserId == userId)
+            .OrderBy(t => t.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
     }
 
     public async Task<List<TaskItem>> GetDueTasksAsync(DateTime date, int userId, CancellationToken cancellationToken = default)

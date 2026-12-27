@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Retask.Application.DTOs.Requests.Auth;
+using Retask.Application.DTOs.Requests.Common;
 using Retask.Application.DTOs.Requests.Plan;
 using Retask.Application.DTOs.Requests.Project;
 using Retask.Application.DTOs.Requests.Task;
@@ -42,6 +43,8 @@ public class RequestValidationTests
             IsActive = true
         },
         new PlanRequest { AvailableMinutes = 60 },
+        new PaginationQuery(),
+        new PaginationQuery { Page = 3, PageSize = 100 },
         new MarkCompletionRequest { TaskItemId = 1, WasCompleted = true, Notes = "Notes" }
     };
 
@@ -66,6 +69,9 @@ public class RequestValidationTests
         { new CreateTaskRequest { Title = "Task", EstimatedMinutes = 30, RecurrenceDays = 1, Priority = Priority.High, ProjectId = 0 }, "ProjectId" },
         { new UpdateTaskRequest { Title = "Task", EstimatedMinutes = 1441, RecurrenceDays = 1, Priority = Priority.High, ProjectId = 1, IsActive = true }, "EstimatedMinutes" },
         { new PlanRequest { AvailableMinutes = -1 }, "AvailableMinutes" },
+        { new PaginationQuery { Page = 0 }, "Page" },
+        { new PaginationQuery { PageSize = 0 }, "PageSize" },
+        { new PaginationQuery { PageSize = 101 }, "PageSize" },
         { new MarkCompletionRequest { TaskItemId = 0, WasCompleted = true }, "TaskItemId" },
         { new MarkCompletionRequest { TaskItemId = 1, WasCompleted = true, Notes = new string('x', 1001) }, "Notes" }
     };
