@@ -10,6 +10,8 @@ internal sealed class FakeUserRepository : IUserRepository
 
     public IReadOnlyList<User> Users => _users;
 
+    public List<User> UpdatedUsers { get; } = [];
+
     public void Seed(params User[] users)
     {
         foreach (var user in users)
@@ -42,5 +44,11 @@ internal sealed class FakeUserRepository : IUserRepository
 
         _users.Add(user);
         return Task.FromResult(user);
+    }
+
+    public Task UpdateAsync(User user, CancellationToken cancellationToken = default)
+    {
+        UpdatedUsers.Add(user);
+        return Task.CompletedTask;
     }
 }

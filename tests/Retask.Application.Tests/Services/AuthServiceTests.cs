@@ -11,6 +11,7 @@ public class AuthServiceTests
 {
     private const string ValidSecret = "Password123";
     private const string WrongSecret = "WrongPassword";
+    private const string NewValidSecret = "NewSecret123";
 
     private static readonly DateTime RefreshExpiry = new(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -18,11 +19,12 @@ public class AuthServiceTests
     private readonly FakeRefreshTokenRepository _refreshTokens = new();
     private readonly FakeTokenService _tokenService = new();
     private readonly FakePasswordHasher _passwordHasher = new();
+    private readonly FakeCurrentUserService _currentUser = new() { UserId = 1 };
     private readonly AuthService _sut;
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_users, _refreshTokens, _tokenService, _passwordHasher);
+        _sut = new AuthService(_users, _refreshTokens, _tokenService, _passwordHasher, _currentUser);
     }
 
     [Fact]
@@ -266,6 +268,113 @@ public class AuthServiceTests
         result.IsSuccess.Should().BeTrue();
         storedToken.RevokedAt.Should().Be(revokedAt);
         _refreshTokens.UpdatedTokens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.ChangePasswordAsync(new ChangePasswordRequest
+        {
+            CurrentPassword = ValidSecret,
+            NewPassword = NewValidSecret
+        });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+        _users.UpdatedUsers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_WhenUserDoesNotExist_ReturnsUnauthenticated()
+    {
+        var result = await _sut.ChangePasswordAsync(new ChangePasswordRequest
+        {
+            CurrentPassword = ValidSecret,
+            NewPassword = NewValidSecret
+        });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+        _users.UpdatedUsers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_WhenCurrentPasswordIsWrong_ReturnsInvalidCurrentPassword()
+    {
+        _users.Seed(new User
+        {
+            Id = 1,
+            Username = "demo",
+            Email = "demo@example.com",
+            PasswordHash = _passwordHasher.Hash(ValidSecret)
+        });
+        _refreshTokens.Seed(new RefreshToken
+        {
+            UserId = 1,
+            TokenHash = "hash:refresh-old",
+            ExpiresAt = DateTime.UtcNow.AddDays(10)
+        });
+
+        var result = await _sut.ChangePasswordAsync(new ChangePasswordRequest
+        {
+            CurrentPassword = WrongSecret,
+            NewPassword = NewValidSecret
+        });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.InvalidCurrentPassword);
+        _users.UpdatedUsers.Should().BeEmpty();
+        _refreshTokens.Tokens.Should().ContainSingle().Which.RevokedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_WhenValid_UpdatesHashAndRevokesOnlyUsersActiveTokens()
+    {
+        var revokedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var user = new User
+        {
+            Id = 1,
+            Username = "demo",
+            Email = "demo@example.com",
+            PasswordHash = _passwordHasher.Hash(ValidSecret)
+        };
+        _users.Seed(user);
+        var activeToken = new RefreshToken
+        {
+            UserId = 1,
+            TokenHash = "hash:active",
+            ExpiresAt = DateTime.UtcNow.AddDays(10)
+        };
+        var alreadyRevokedToken = new RefreshToken
+        {
+            UserId = 1,
+            TokenHash = "hash:revoked",
+            ExpiresAt = DateTime.UtcNow.AddDays(10),
+            RevokedAt = revokedAt
+        };
+        var otherUserToken = new RefreshToken
+        {
+            UserId = 2,
+            TokenHash = "hash:other",
+            ExpiresAt = DateTime.UtcNow.AddDays(10)
+        };
+        _refreshTokens.Seed(activeToken, alreadyRevokedToken, otherUserToken);
+
+        var result = await _sut.ChangePasswordAsync(new ChangePasswordRequest
+        {
+            CurrentPassword = ValidSecret,
+            NewPassword = NewValidSecret
+        });
+
+        result.IsSuccess.Should().BeTrue();
+        _passwordHasher.Verify(NewValidSecret, user.PasswordHash).Should().BeTrue();
+        _passwordHasher.Verify(ValidSecret, user.PasswordHash).Should().BeFalse();
+        _users.UpdatedUsers.Should().ContainSingle().Which.Should().BeSameAs(user);
+        activeToken.RevokedAt.Should().NotBeNull();
+        alreadyRevokedToken.RevokedAt.Should().Be(revokedAt);
+        otherUserToken.RevokedAt.Should().BeNull();
     }
 
     private sealed class FakeTokenService : ITokenService

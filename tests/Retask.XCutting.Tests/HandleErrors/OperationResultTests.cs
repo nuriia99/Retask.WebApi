@@ -61,6 +61,8 @@ public class OperationResultTests
         Errors.InvalidCredentials.Code.Should().Be("auth.invalid_credentials");
         Errors.InvalidRefreshToken.Type.Should().Be(ErrorType.Unauthorized);
         Errors.InvalidRefreshToken.Code.Should().Be("auth.invalid_refresh_token");
+        Errors.InvalidCurrentPassword.Type.Should().Be(ErrorType.Validation);
+        Errors.InvalidCurrentPassword.Code.Should().Be("auth.invalid_current_password");
         Errors.EmailAlreadyExists.Type.Should().Be(ErrorType.Conflict);
         Errors.Forbidden.Type.Should().Be(ErrorType.Forbidden);
         Errors.ProjectNotFound.Type.Should().Be(ErrorType.NotFound);

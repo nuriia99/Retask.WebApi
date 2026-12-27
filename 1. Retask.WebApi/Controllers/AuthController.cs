@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Retask.Application.DTOs.Requests.Auth;
@@ -42,5 +43,12 @@ public class AuthController : ControllerBase
     public Task<OperationResult> Logout([FromBody] LogoutRequest request, CancellationToken cancellationToken)
     {
         return _authService.LogoutAsync(request, cancellationToken);
+    }
+
+    [Authorize]
+    [HttpPut("password")]
+    public Task<OperationResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        return _authService.ChangePasswordAsync(request, cancellationToken);
     }
 }

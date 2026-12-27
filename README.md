@@ -80,7 +80,7 @@ The image is built and verified in CI by the `docker-build` job.
 
 ## API and errors
 
-- Auth: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout` (rate limited)
+- Auth: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `PUT /api/auth/password` (Bearer required; revokes all refresh tokens)
 - Projects: `GET/POST /api/projects`, `GET/PUT/DELETE /api/projects/{id}`
 - Tasks: `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, `GET /api/tasks/project/{projectId}`, `GET /api/tasks/{id}/completions`
 - Plan: `POST /api/plan`, `POST /api/plan/complete`, `GET /api/plan/history?date=yyyy-MM-dd`
