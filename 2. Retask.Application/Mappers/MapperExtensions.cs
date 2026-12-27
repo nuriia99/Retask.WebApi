@@ -32,6 +32,16 @@ public static class MapperExtensions
             projectName);
     }
 
+    public static TaskCompletionDto ToDto(this TaskCompletion completion)
+    {
+        return new TaskCompletionDto(
+            completion.Id,
+            completion.TaskItemId,
+            completion.CompletedAt,
+            completion.WasCompleted,
+            completion.Notes);
+    }
+
     public static PlannedTaskDto ToPlannedDto(this TaskItem task)
     {
         return new PlannedTaskDto(

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Retask.Domain.Entities;
 using Retask.Domain.Repositories;
 using Retask.Infrastructure.Persistence;
@@ -18,5 +19,15 @@ public class TaskCompletionRepository : ITaskCompletionRepository
         _context.TaskCompletions.Add(completion);
         await _context.SaveChangesAsync(cancellationToken);
         return completion;
+    }
+
+    public async Task<List<TaskCompletion>> GetByTaskItemIdAsync(int taskItemId, CancellationToken cancellationToken = default)
+    {
+        return await _context.TaskCompletions
+            .AsNoTracking()
+            .Where(c => c.TaskItemId == taskItemId)
+            .OrderByDescending(c => c.CompletedAt)
+            .ThenByDescending(c => c.Id)
+            .ToListAsync(cancellationToken);
     }
 }

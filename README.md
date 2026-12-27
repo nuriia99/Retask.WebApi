@@ -82,7 +82,7 @@ The image is built and verified in CI by the `docker-build` job.
 
 - Auth: `POST /api/auth/register`, `POST /api/auth/login` (rate limited)
 - Projects: `GET/POST /api/projects`, `GET/PUT/DELETE /api/projects/{id}`
-- Tasks: `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, `GET /api/tasks/project/{projectId}`
+- Tasks: `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, `GET /api/tasks/project/{projectId}`, `GET /api/tasks/{id}/completions`
 - Plan: `POST /api/plan`, `POST /api/plan/complete`
 
 All endpoints except auth and health require a Bearer JWT. Request DTOs are validated with DataAnnotations (automatic `400`). Expected errors are returned as `application/problem+json` with `status`, `title`, `detail`, `instance` and a `code` extension (e.g. `project.not_found`, `common.forbidden`, `auth.invalid_credentials`).

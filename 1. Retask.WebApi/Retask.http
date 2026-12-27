@@ -53,6 +53,11 @@ Content-Type: application/json
 
 ###
 
+GET {{Retask_HostAddress}}/api/tasks/1/completions
+Authorization: Bearer {{token}}
+
+###
+
 POST {{Retask_HostAddress}}/api/plan
 Authorization: Bearer {{token}}
 Content-Type: application/json

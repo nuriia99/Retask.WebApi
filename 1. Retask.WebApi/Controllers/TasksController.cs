@@ -37,6 +37,12 @@ public class TasksController : ControllerBase
         return _taskService.GetByProjectIdAsync(projectId, cancellationToken);
     }
 
+    [HttpGet("{id}/completions")]
+    public Task<OperationResult<List<TaskCompletionDto>>> GetCompletions(int id, CancellationToken cancellationToken)
+    {
+        return _taskService.GetCompletionsAsync(id, cancellationToken);
+    }
+
     [HttpPost]
     public Task<OperationResult<TaskDto>> Create([FromBody] CreateTaskRequest request, CancellationToken cancellationToken)
     {

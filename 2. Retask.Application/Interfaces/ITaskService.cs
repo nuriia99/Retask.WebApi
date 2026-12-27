@@ -12,6 +12,8 @@ public interface ITaskService
 
     Task<OperationResult<List<TaskDto>>> GetByProjectIdAsync(int projectId, CancellationToken cancellationToken = default);
 
+    Task<OperationResult<List<TaskCompletionDto>>> GetCompletionsAsync(int taskId, CancellationToken cancellationToken = default);
+
     Task<OperationResult<TaskDto>> CreateAsync(CreateTaskRequest request, CancellationToken cancellationToken = default);
 
     Task<OperationResult> UpdateAsync(int id, UpdateTaskRequest request, CancellationToken cancellationToken = default);

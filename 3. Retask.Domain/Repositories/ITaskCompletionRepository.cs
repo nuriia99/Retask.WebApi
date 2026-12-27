@@ -5,4 +5,6 @@ namespace Retask.Domain.Repositories;
 public interface ITaskCompletionRepository
 {
     Task<TaskCompletion> AddAsync(TaskCompletion completion, CancellationToken cancellationToken = default);
+
+    Task<List<TaskCompletion>> GetByTaskItemIdAsync(int taskItemId, CancellationToken cancellationToken = default);
 }

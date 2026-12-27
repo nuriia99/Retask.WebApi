@@ -13,12 +13,13 @@ public class TaskServiceTests
 
     private readonly FakeTaskItemRepository _tasks = new();
     private readonly FakeProjectRepository _projects = new();
+    private readonly FakeTaskCompletionRepository _completions = new();
     private readonly FakeCurrentUserService _currentUser = new() { UserId = OwnerId };
     private readonly TaskService _sut;
 
     public TaskServiceTests()
     {
-        _sut = new TaskService(_tasks, _projects, _currentUser);
+        _sut = new TaskService(_tasks, _projects, _completions, _currentUser);
     }
 
     [Fact]
@@ -120,6 +121,84 @@ public class TaskServiceTests
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.Unauthenticated);
+    }
+
+    [Fact]
+    public async Task GetCompletionsAsync_WhenTaskDoesNotExist_ReturnsNotFound()
+    {
+        var result = await _sut.GetCompletionsAsync(99);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.TaskNotFound);
+    }
+
+    [Fact]
+    public async Task GetCompletionsAsync_WhenTaskBelongsToAnotherUser_ReturnsForbidden()
+    {
+        _tasks.Seed(CreateTask(1, 2));
+
+        var result = await _sut.GetCompletionsAsync(1);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Forbidden);
+    }
+
+    [Fact]
+    public async Task GetCompletionsAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.GetCompletionsAsync(1);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+    }
+
+    [Fact]
+    public async Task GetCompletionsAsync_WhenOwned_ReturnsOnlyTaskCompletionsNewestFirst()
+    {
+        _tasks.Seed(CreateTask(1, OwnerId));
+        await _completions.AddAsync(new TaskCompletion
+        {
+            TaskItemId = 1,
+            CompletedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            WasCompleted = false,
+            Notes = "First"
+        });
+        await _completions.AddAsync(new TaskCompletion
+        {
+            TaskItemId = 1,
+            CompletedAt = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc),
+            WasCompleted = true,
+            Notes = "Second"
+        });
+        await _completions.AddAsync(new TaskCompletion
+        {
+            TaskItemId = 2,
+            CompletedAt = new DateTime(2026, 1, 3, 0, 0, 0, DateTimeKind.Utc),
+            WasCompleted = true
+        });
+
+        var result = await _sut.GetCompletionsAsync(1);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Should().HaveCount(2);
+        result.Value!.Select(c => c.Notes).Should().Equal("Second", "First");
+        var newest = result.Value![0];
+        newest.TaskItemId.Should().Be(1);
+        newest.WasCompleted.Should().BeTrue();
+        newest.CompletedAt.Should().Be(new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    public async Task GetCompletionsAsync_WhenThereAreNoCompletions_ReturnsEmptyList()
+    {
+        _tasks.Seed(CreateTask(1, OwnerId));
+
+        var result = await _sut.GetCompletionsAsync(1);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeEmpty();
     }
 
     [Fact]
