@@ -33,9 +33,19 @@ internal sealed class FakeProjectRepository : IProjectRepository
         return Task.FromResult(_projects.FirstOrDefault(p => p.Id == id));
     }
 
-    public Task<List<Project>> GetAllByUserIdAsync(int userId, CancellationToken cancellationToken = default)
+    public Task<(List<Project> Items, int TotalCount)> GetPagedByUserIdAsync(
+        int userId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(_projects.Where(p => p.CreatedByUserId == userId).ToList());
+        var query = _projects
+            .Where(p => p.CreatedByUserId == userId)
+            .OrderBy(p => p.Id)
+            .ToList();
+        var items = query.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+        return Task.FromResult((items, query.Count));
     }
 
     public Task<Project> AddAsync(Project project, CancellationToken cancellationToken = default)

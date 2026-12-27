@@ -1,4 +1,6 @@
+using Retask.Application.DTOs.Requests.Common;
 using Retask.Application.DTOs.Requests.Task;
+using Retask.Application.DTOs.Responses.Common;
 using Retask.Application.DTOs.Responses.Task;
 using Retask.XCutting.HandleErrors;
 
@@ -6,7 +8,7 @@ namespace Retask.Application.Interfaces;
 
 public interface ITaskService
 {
-    Task<OperationResult<List<TaskDto>>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<OperationResult<PagedResult<TaskDto>>> GetAllAsync(PaginationQuery query, CancellationToken cancellationToken = default);
 
     Task<OperationResult<TaskDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 

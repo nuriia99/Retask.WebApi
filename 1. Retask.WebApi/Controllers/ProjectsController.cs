@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Retask.Application.DTOs.Requests.Common;
 using Retask.Application.DTOs.Requests.Project;
+using Retask.Application.DTOs.Responses.Common;
 using Retask.Application.DTOs.Responses.Project;
 using Retask.Application.Interfaces;
 using Retask.XCutting.HandleErrors;
@@ -20,9 +22,9 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpGet]
-    public Task<OperationResult<List<ProjectDto>>> GetAll(CancellationToken cancellationToken)
+    public Task<OperationResult<PagedResult<ProjectDto>>> GetAll([FromQuery] PaginationQuery query, CancellationToken cancellationToken)
     {
-        return _projectService.GetAllAsync(cancellationToken);
+        return _projectService.GetAllAsync(query, cancellationToken);
     }
 
     [HttpGet("{id}")]

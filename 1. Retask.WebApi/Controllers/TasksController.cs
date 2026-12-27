@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Retask.Application.DTOs.Requests.Common;
 using Retask.Application.DTOs.Requests.Task;
+using Retask.Application.DTOs.Responses.Common;
 using Retask.Application.DTOs.Responses.Task;
 using Retask.Application.Interfaces;
 using Retask.XCutting.HandleErrors;
@@ -20,9 +22,9 @@ public class TasksController : ControllerBase
     }
 
     [HttpGet]
-    public Task<OperationResult<List<TaskDto>>> GetAll(CancellationToken cancellationToken)
+    public Task<OperationResult<PagedResult<TaskDto>>> GetAll([FromQuery] PaginationQuery query, CancellationToken cancellationToken)
     {
-        return _taskService.GetAllAsync(cancellationToken);
+        return _taskService.GetAllAsync(query, cancellationToken);
     }
 
     [HttpGet("{id}")]

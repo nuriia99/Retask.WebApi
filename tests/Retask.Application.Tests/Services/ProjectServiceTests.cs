@@ -1,3 +1,4 @@
+using Retask.Application.DTOs.Requests.Common;
 using Retask.Application.DTOs.Requests.Project;
 using Retask.Application.Services;
 using Retask.Application.Tests.Fakes;
@@ -24,10 +25,41 @@ public class ProjectServiceTests
     {
         _projects.Seed(CreateProject(1, OwnerId, "Mine"), CreateProject(2, 2, "Other"));
 
-        var result = await _sut.GetAllAsync();
+        var result = await _sut.GetAllAsync(new PaginationQuery());
 
         result.IsSuccess.Should().BeTrue();
-        result.Value!.Select(p => p.Id).Should().Equal(1);
+        result.Value!.Items.Select(p => p.Id).Should().Equal(1);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ReturnsRequestedPageWithTotalCount()
+    {
+        _projects.Seed(
+            CreateProject(1, OwnerId, "One"),
+            CreateProject(2, OwnerId, "Two"),
+            CreateProject(3, OwnerId, "Three"),
+            CreateProject(4, 2, "Other"));
+
+        var result = await _sut.GetAllAsync(new PaginationQuery { Page = 2, PageSize = 2 });
+
+        result.IsSuccess.Should().BeTrue();
+        var page = result.Value!;
+        page.Items.Select(p => p.Id).Should().Equal(3);
+        page.Page.Should().Be(2);
+        page.PageSize.Should().Be(2);
+        page.TotalCount.Should().Be(3);
+        page.TotalPages.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WhenNoProjects_ReturnsEmptyPage()
+    {
+        var result = await _sut.GetAllAsync(new PaginationQuery());
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Items.Should().BeEmpty();
+        result.Value.TotalCount.Should().Be(0);
+        result.Value.TotalPages.Should().Be(0);
     }
 
     [Fact]
@@ -45,7 +77,7 @@ public class ProjectServiceTests
     {
         _currentUser.UserId = null;
 
-        var result = await _sut.GetAllAsync();
+        var result = await _sut.GetAllAsync(new PaginationQuery());
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.Unauthenticated);

@@ -6,7 +6,11 @@ public interface IProjectRepository
 {
     Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<List<Project>> GetAllByUserIdAsync(int userId, CancellationToken cancellationToken = default);
+    Task<(List<Project> Items, int TotalCount)> GetPagedByUserIdAsync(
+        int userId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 
     Task<Project> AddAsync(Project project, CancellationToken cancellationToken = default);
 

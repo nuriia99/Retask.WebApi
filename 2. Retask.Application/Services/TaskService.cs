@@ -1,4 +1,6 @@
+using Retask.Application.DTOs.Requests.Common;
 using Retask.Application.DTOs.Requests.Task;
+using Retask.Application.DTOs.Responses.Common;
 using Retask.Application.DTOs.Responses.Task;
 using Retask.Application.Interfaces;
 using Retask.Application.Mappers;
@@ -27,16 +29,25 @@ public class TaskService : ITaskService
         _currentUser = currentUser;
     }
 
-    public async Task<OperationResult<List<TaskDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<OperationResult<PagedResult<TaskDto>>> GetAllAsync(PaginationQuery query, CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.UserId;
         if (userId is null)
         {
-            return OperationResult<List<TaskDto>>.Failure(Errors.Unauthenticated);
+            return OperationResult<PagedResult<TaskDto>>.Failure(Errors.Unauthenticated);
         }
 
-        var tasks = await _taskRepository.GetAllByUserIdAsync(userId.Value, cancellationToken);
-        return OperationResult<List<TaskDto>>.Success(tasks.Select(t => t.ToDto()).ToList());
+        var (tasks, totalCount) = await _taskRepository.GetPagedByUserIdAsync(
+            userId.Value,
+            query.Page,
+            query.PageSize,
+            cancellationToken);
+
+        return OperationResult<PagedResult<TaskDto>>.Success(new PagedResult<TaskDto>(
+            tasks.Select(t => t.ToDto()).ToList(),
+            query.Page,
+            query.PageSize,
+            totalCount));
     }
 
     public async Task<OperationResult<TaskDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
