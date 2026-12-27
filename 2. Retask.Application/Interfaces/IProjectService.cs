@@ -6,7 +6,7 @@ namespace Retask.Application.Interfaces;
 
 public interface IProjectService
 {
-    Task<List<ProjectDto>> GetAllAsync();
+    Task<OperationResult<List<ProjectDto>>> GetAllAsync();
 
     Task<OperationResult<ProjectDto>> GetByIdAsync(int id);
 

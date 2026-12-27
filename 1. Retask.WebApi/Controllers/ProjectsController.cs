@@ -20,7 +20,7 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpGet]
-    public Task<List<ProjectDto>> GetAll()
+    public Task<OperationResult<List<ProjectDto>>> GetAll()
     {
         return _projectService.GetAllAsync();
     }

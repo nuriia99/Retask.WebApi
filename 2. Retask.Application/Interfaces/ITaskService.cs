@@ -6,11 +6,11 @@ namespace Retask.Application.Interfaces;
 
 public interface ITaskService
 {
-    Task<List<TaskDto>> GetAllAsync();
+    Task<OperationResult<List<TaskDto>>> GetAllAsync();
 
     Task<OperationResult<TaskDto>> GetByIdAsync(int id);
 
-    Task<List<TaskDto>> GetByProjectIdAsync(int projectId);
+    Task<OperationResult<List<TaskDto>>> GetByProjectIdAsync(int projectId);
 
     Task<OperationResult<TaskDto>> CreateAsync(CreateTaskRequest request);
 

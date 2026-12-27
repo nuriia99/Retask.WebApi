@@ -30,7 +30,7 @@ public class PlanServiceTests
             CreateTask(3, Priority.Medium, 20),
             CreateTask(4, Priority.High, 30));
 
-        var plan = await _sut.GetDailyPlanAsync(100);
+        var plan = await GetPlanAsync(100);
 
         plan.Tasks.Select(t => t.Id).Should().Equal(4, 2, 1);
         plan.TotalMinutesAvailable.Should().Be(100);
@@ -42,7 +42,7 @@ public class PlanServiceTests
     {
         _tasks.Seed(CreateTask(1, Priority.High, 10, isActive: false));
 
-        var plan = await _sut.GetDailyPlanAsync(60);
+        var plan = await GetPlanAsync(60);
 
         plan.Tasks.Should().BeEmpty();
         plan.TotalMinutesAvailable.Should().Be(60);
@@ -57,7 +57,7 @@ public class PlanServiceTests
             CreateTask(2, Priority.High, 20, ownerId: 2),
             CreateTask(3, Priority.High, 30, ownerId: OwnerId, lastCompletedDate: DateTime.UtcNow.Date));
 
-        var plan = await _sut.GetDailyPlanAsync(60);
+        var plan = await GetPlanAsync(60);
 
         plan.Tasks.Select(t => t.Id).Should().Equal(1);
         plan.TotalMinutesPlanned.Should().Be(10);
@@ -68,7 +68,7 @@ public class PlanServiceTests
     {
         _tasks.Seed(CreateTask(1, Priority.High, 90));
 
-        var plan = await _sut.GetDailyPlanAsync(60);
+        var plan = await GetPlanAsync(60);
 
         plan.Tasks.Should().BeEmpty();
         plan.TotalMinutesPlanned.Should().Be(0);
@@ -79,7 +79,7 @@ public class PlanServiceTests
     {
         _tasks.Seed(CreateTask(1, Priority.High, 10));
 
-        var plan = await _sut.GetDailyPlanAsync(0);
+        var plan = await GetPlanAsync(0);
 
         plan.Tasks.Should().BeEmpty();
         plan.TotalMinutesAvailable.Should().Be(0);
@@ -97,7 +97,7 @@ public class PlanServiceTests
             description: "Document the API",
             projectName: "Retask"));
 
-        var plan = await _sut.GetDailyPlanAsync(60);
+        var plan = await GetPlanAsync(60);
 
         var planned = plan.Tasks.Should().ContainSingle().Subject;
         planned.Id.Should().Be(7);
@@ -109,12 +109,36 @@ public class PlanServiceTests
     }
 
     [Fact]
+    public async Task GetDailyPlanAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.GetDailyPlanAsync(60);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+    }
+
+    [Fact]
     public async Task MarkCompletionAsync_WhenTaskDoesNotExist_ReturnsNotFound()
     {
         var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest { TaskItemId = 99, WasCompleted = true });
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.TaskNotFound);
+        _completions.Completions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task MarkCompletionAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+        _tasks.Seed(CreateTask(1, Priority.High, 10, ownerId: OwnerId));
+
+        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest { TaskItemId = 1, WasCompleted = true });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
         _completions.Completions.Should().BeEmpty();
     }
 
@@ -183,6 +207,13 @@ public class PlanServiceTests
         var completion = _completions.Completions.Should().ContainSingle().Subject;
         completion.WasCompleted.Should().BeFalse();
         completion.Notes.Should().Be("Blocked");
+    }
+
+    private async Task<DTOs.Responses.Plan.PlanResponse> GetPlanAsync(int availableMinutes)
+    {
+        var result = await _sut.GetDailyPlanAsync(availableMinutes);
+        result.IsSuccess.Should().BeTrue();
+        return result.Value!;
     }
 
     private static TaskItem CreateTask(

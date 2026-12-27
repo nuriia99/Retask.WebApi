@@ -19,21 +19,32 @@ public class ProjectService : IProjectService
         _currentUser = currentUser;
     }
 
-    public async Task<List<ProjectDto>> GetAllAsync()
+    public async Task<OperationResult<List<ProjectDto>>> GetAllAsync()
     {
-        var projects = await _projectRepository.GetAllByUserIdAsync(_currentUser.UserId!.Value);
-        return projects.Select(p => p.ToDto()).ToList();
+        var userId = _currentUser.UserId;
+        if (userId is null)
+        {
+            return OperationResult<List<ProjectDto>>.Failure(Errors.Unauthenticated);
+        }
+
+        var projects = await _projectRepository.GetAllByUserIdAsync(userId.Value);
+        return OperationResult<List<ProjectDto>>.Success(projects.Select(p => p.ToDto()).ToList());
     }
 
     public async Task<OperationResult<ProjectDto>> GetByIdAsync(int id)
     {
+        if (!_currentUser.IsAuthenticated)
+        {
+            return OperationResult<ProjectDto>.Failure(Errors.Unauthenticated);
+        }
+
         var project = await _projectRepository.GetByIdAsync(id);
         if (project is null)
         {
             return OperationResult<ProjectDto>.Failure(Errors.ProjectNotFound);
         }
 
-        if (!IsOwnerOrAdmin(project.CreatedByUserId))
+        if (!_currentUser.CanAccess(project.CreatedByUserId))
         {
             return OperationResult<ProjectDto>.Failure(Errors.Forbidden);
         }
@@ -43,11 +54,17 @@ public class ProjectService : IProjectService
 
     public async Task<OperationResult<ProjectDto>> CreateAsync(CreateProjectRequest request)
     {
+        var userId = _currentUser.UserId;
+        if (userId is null)
+        {
+            return OperationResult<ProjectDto>.Failure(Errors.Unauthenticated);
+        }
+
         var project = new Project
         {
             Name = request.Name,
             Description = request.Description,
-            CreatedByUserId = _currentUser.UserId!.Value
+            CreatedByUserId = userId.Value
         };
         var created = await _projectRepository.AddAsync(project);
         return OperationResult<ProjectDto>.Success(created.ToDto());
@@ -55,13 +72,18 @@ public class ProjectService : IProjectService
 
     public async Task<OperationResult> UpdateAsync(int id, UpdateProjectRequest request)
     {
+        if (!_currentUser.IsAuthenticated)
+        {
+            return OperationResult.Failure(Errors.Unauthenticated);
+        }
+
         var project = await _projectRepository.GetByIdAsync(id);
         if (project is null)
         {
             return OperationResult.Failure(Errors.ProjectNotFound);
         }
 
-        if (!IsOwnerOrAdmin(project.CreatedByUserId))
+        if (!_currentUser.CanAccess(project.CreatedByUserId))
         {
             return OperationResult.Failure(Errors.Forbidden);
         }
@@ -74,23 +96,23 @@ public class ProjectService : IProjectService
 
     public async Task<OperationResult> DeleteAsync(int id)
     {
+        if (!_currentUser.IsAuthenticated)
+        {
+            return OperationResult.Failure(Errors.Unauthenticated);
+        }
+
         var project = await _projectRepository.GetByIdAsync(id);
         if (project is null)
         {
             return OperationResult.Failure(Errors.ProjectNotFound);
         }
 
-        if (!IsOwnerOrAdmin(project.CreatedByUserId))
+        if (!_currentUser.CanAccess(project.CreatedByUserId))
         {
             return OperationResult.Failure(Errors.Forbidden);
         }
 
         await _projectRepository.DeleteAsync(id);
         return OperationResult.Success();
-    }
-
-    private bool IsOwnerOrAdmin(int createdByUserId)
-    {
-        return _currentUser.IsAdmin || _currentUser.UserId == createdByUserId;
     }
 }

@@ -55,6 +55,8 @@ public class OperationResultTests
     [Fact]
     public void Errors_Catalog_ContainsExpectedTypesAndCodes()
     {
+        Errors.Unauthenticated.Type.Should().Be(ErrorType.Unauthorized);
+        Errors.Unauthenticated.Code.Should().Be("auth.unauthenticated");
         Errors.InvalidCredentials.Type.Should().Be(ErrorType.Unauthorized);
         Errors.InvalidCredentials.Code.Should().Be("auth.invalid_credentials");
         Errors.EmailAlreadyExists.Type.Should().Be(ErrorType.Conflict);

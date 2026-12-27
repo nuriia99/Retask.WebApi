@@ -2,6 +2,9 @@ namespace Retask.XCutting.HandleErrors;
 
 public static class Errors
 {
+    public static readonly Error Unauthenticated = new(
+        ErrorType.Unauthorized, "auth.unauthenticated", "Authentication is required.");
+
     public static readonly Error InvalidCredentials = new(
         ErrorType.Unauthorized, "auth.invalid_credentials", "Invalid email or password.");
 

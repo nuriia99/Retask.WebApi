@@ -20,7 +20,7 @@ public class PlanController : ControllerBase
     }
 
     [HttpPost]
-    public Task<PlanResponse> GetPlan([FromBody] PlanRequest request)
+    public Task<OperationResult<PlanResponse>> GetPlan([FromBody] PlanRequest request)
     {
         return _planService.GetDailyPlanAsync(request.AvailableMinutes);
     }
