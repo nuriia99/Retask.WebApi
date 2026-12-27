@@ -18,6 +18,7 @@ COPY ["1. Retask.WebApi/Retask.WebApi.csproj", "1. Retask.WebApi/"]
 COPY ["2. Retask.Application/Retask.Application.csproj", "2. Retask.Application/"]
 COPY ["3. Retask.Domain/Retask.Domain.csproj", "3. Retask.Domain/"]
 COPY ["4. Retask.Infrastructure/Retask.Infrastructure.csproj", "4. Retask.Infrastructure/"]
+COPY ["5. Retask.XCutting/Retask.XCutting.csproj", "5. Retask.XCutting/"]
 RUN dotnet restore "./1. Retask.WebApi/Retask.WebApi.csproj"
 COPY . .
 WORKDIR "/src/1. Retask.WebApi"
