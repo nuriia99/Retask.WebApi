@@ -11,4 +11,6 @@ public sealed class JwtSettings
     public string Audience { get; set; } = string.Empty;
 
     public int ExpiresDays { get; set; } = 7;
+
+    public int RefreshTokenExpiresDays { get; set; } = 30;
 }

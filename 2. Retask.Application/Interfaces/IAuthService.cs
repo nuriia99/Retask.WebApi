@@ -9,4 +9,8 @@ public interface IAuthService
     Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
 
     Task<OperationResult<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
+
+    Task<OperationResult<AuthResponse>> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default);
+
+    Task<OperationResult> LogoutAsync(LogoutRequest request, CancellationToken cancellationToken = default);
 }

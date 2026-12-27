@@ -16,6 +16,7 @@ public class RetaskDbContextModelTests
         entityTypes.Should().Contain(typeof(Project));
         entityTypes.Should().Contain(typeof(TaskItem));
         entityTypes.Should().Contain(typeof(TaskCompletion));
+        entityTypes.Should().Contain(typeof(RefreshToken));
     }
 
     [Fact]
@@ -85,6 +86,33 @@ public class RetaskDbContextModelTests
         var foreignKey = context.Model.FindEntityType(typeof(TaskCompletion))!
             .GetForeignKeys()
             .Single(fk => fk.PrincipalEntityType.ClrType == typeof(TaskItem));
+
+        foreignKey.DeleteBehavior.Should().Be(DeleteBehavior.Cascade);
+    }
+
+    [Fact]
+    public void RefreshToken_TokenHash_HasUniqueIndexAndMaxLength()
+    {
+        using var context = TestDbContextFactory.Create();
+        var refreshToken = context.Model.FindEntityType(typeof(RefreshToken))!;
+
+        var tokenHash = refreshToken.FindProperty(nameof(RefreshToken.TokenHash))!;
+        tokenHash.IsNullable.Should().BeFalse();
+        tokenHash.GetMaxLength().Should().Be(64);
+
+        var index = refreshToken.GetIndexes()
+            .Single(i => i.Properties.Select(p => p.Name).SequenceEqual([nameof(RefreshToken.TokenHash)]));
+        index.IsUnique.Should().BeTrue();
+    }
+
+    [Fact]
+    public void RefreshToken_User_DeleteBehavior_IsCascade()
+    {
+        using var context = TestDbContextFactory.Create();
+
+        var foreignKey = context.Model.FindEntityType(typeof(RefreshToken))!
+            .GetForeignKeys()
+            .Single(fk => fk.PrincipalEntityType.ClrType == typeof(User));
 
         foreignKey.DeleteBehavior.Should().Be(DeleteBehavior.Cascade);
     }

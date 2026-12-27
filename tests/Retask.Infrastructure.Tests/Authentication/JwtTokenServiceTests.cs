@@ -14,13 +14,14 @@ public class JwtTokenServiceTests
         Key = "test-signing-key-that-is-long-enough-for-hs256",
         Issuer = "Retask.Tests",
         Audience = "Retask.Tests",
-        ExpiresDays = 7
+        ExpiresDays = 7,
+        RefreshTokenExpiresDays = 30
     };
 
     private readonly JwtTokenService _sut = new(Options.Create(Settings));
 
     [Fact]
-    public void GenerateToken_IncludesUserClaimsIssuerAudienceAndExpiry()
+    public void GenerateAccessToken_IncludesUserClaimsIssuerAudienceAndExpiry()
     {
         var user = new User
         {
@@ -30,7 +31,7 @@ public class JwtTokenServiceTests
             IsAdmin = true
         };
 
-        var token = _sut.GenerateToken(user);
+        var token = _sut.GenerateAccessToken(user);
 
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
         jwt.Issuer.Should().Be(Settings.Issuer);
@@ -43,13 +44,37 @@ public class JwtTokenServiceTests
     }
 
     [Fact]
-    public void GenerateToken_WhenUserIsNotAdmin_EmitsFalseClaim()
+    public void GenerateAccessToken_WhenUserIsNotAdmin_EmitsFalseClaim()
     {
         var user = new User { Id = 7, Username = "demo", Email = "demo@example.com", IsAdmin = false };
 
-        var token = _sut.GenerateToken(user);
+        var token = _sut.GenerateAccessToken(user);
 
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
         jwt.Claims.Should().Contain(c => c.Type == ClaimsConstants.IsAdmin && c.Value == "false");
+    }
+
+    [Fact]
+    public void GenerateRefreshToken_ReturnsUniqueTokenWithConfiguredExpiry()
+    {
+        var before = DateTime.UtcNow.AddMinutes(-1);
+
+        var first = _sut.GenerateRefreshToken();
+        var second = _sut.GenerateRefreshToken();
+
+        first.Token.Should().NotBeNullOrWhiteSpace();
+        first.Token.Should().NotBe(second.Token);
+        first.ExpiresAt.Should().BeCloseTo(before.AddDays(Settings.RefreshTokenExpiresDays), TimeSpan.FromMinutes(2));
+    }
+
+    [Fact]
+    public void HashRefreshToken_IsDeterministicHexHash()
+    {
+        var hash = _sut.HashRefreshToken("refresh-token");
+
+        hash.Should().HaveLength(64);
+        hash.Should().MatchRegex("^[0-9A-F]{64}$");
+        hash.Should().Be(_sut.HashRefreshToken("refresh-token"));
+        hash.Should().NotBe(_sut.HashRefreshToken("other-token"));
     }
 }

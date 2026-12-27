@@ -31,4 +31,16 @@ public class AuthController : ControllerBase
     {
         return _authService.LoginAsync(request, cancellationToken);
     }
+
+    [HttpPost("refresh")]
+    public Task<OperationResult<AuthResponse>> Refresh([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        return _authService.RefreshAsync(request, cancellationToken);
+    }
+
+    [HttpPost("logout")]
+    public Task<OperationResult> Logout([FromBody] LogoutRequest request, CancellationToken cancellationToken)
+    {
+        return _authService.LogoutAsync(request, cancellationToken);
+    }
 }

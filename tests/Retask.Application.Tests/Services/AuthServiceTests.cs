@@ -12,14 +12,17 @@ public class AuthServiceTests
     private const string ValidSecret = "Password123";
     private const string WrongSecret = "WrongPassword";
 
+    private static readonly DateTime RefreshExpiry = new(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     private readonly FakeUserRepository _users = new();
+    private readonly FakeRefreshTokenRepository _refreshTokens = new();
     private readonly FakeTokenService _tokenService = new();
     private readonly FakePasswordHasher _passwordHasher = new();
     private readonly AuthService _sut;
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_users, _tokenService, _passwordHasher);
+        _sut = new AuthService(_users, _refreshTokens, _tokenService, _passwordHasher);
     }
 
     [Fact]
@@ -38,10 +41,11 @@ public class AuthServiceTests
         result.Error.Should().Be(Errors.EmailAlreadyExists);
         _users.Users.Should().ContainSingle();
         _tokenService.GeneratedFor.Should().BeEmpty();
+        _refreshTokens.Tokens.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task RegisterAsync_WhenEmailIsNew_CreatesUserWithHashedPasswordAndReturnsToken()
+    public async Task RegisterAsync_WhenEmailIsNew_CreatesUserWithHashedPasswordAndIssuesTokens()
     {
         var result = await _sut.RegisterAsync(new RegisterRequest
         {
@@ -55,11 +59,18 @@ public class AuthServiceTests
         response.Username.Should().Be("nuria");
         response.Email.Should().Be("nuria@example.com");
         response.Token.Should().Be("token-for-nuria");
+        response.RefreshToken.Should().Be("refresh-1");
 
         var created = _users.Users.Should().ContainSingle().Subject;
         created.PasswordHash.Should().NotBe(ValidSecret);
         _passwordHasher.Verify(ValidSecret, created.PasswordHash).Should().BeTrue();
         _tokenService.GeneratedFor.Should().ContainSingle().Which.Should().BeSameAs(created);
+
+        var storedToken = _refreshTokens.Tokens.Should().ContainSingle().Subject;
+        storedToken.UserId.Should().Be(created.Id);
+        storedToken.TokenHash.Should().Be("hash:refresh-1");
+        storedToken.ExpiresAt.Should().Be(RefreshExpiry);
+        storedToken.RevokedAt.Should().BeNull();
     }
 
     [Fact]
@@ -74,6 +85,7 @@ public class AuthServiceTests
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.InvalidCredentials);
         _tokenService.GeneratedFor.Should().BeEmpty();
+        _refreshTokens.Tokens.Should().BeEmpty();
     }
 
     [Fact]
@@ -94,10 +106,11 @@ public class AuthServiceTests
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(Errors.InvalidCredentials);
+        _refreshTokens.Tokens.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task LoginAsync_WhenCredentialsAreValid_ReturnsAuthResponseWithToken()
+    public async Task LoginAsync_WhenCredentialsAreValid_ReturnsAuthResponseAndStoresRefreshToken()
     {
         _users.Seed(new User
         {
@@ -117,16 +130,164 @@ public class AuthServiceTests
         response.Username.Should().Be("demo");
         response.Email.Should().Be("demo@example.com");
         response.Token.Should().Be("token-for-demo");
+        response.RefreshToken.Should().Be("refresh-1");
+        _refreshTokens.Tokens.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTokenDoesNotExist_ReturnsInvalidRefreshToken()
+    {
+        var result = await _sut.RefreshAsync(new RefreshTokenRequest { RefreshToken = "unknown" });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.InvalidRefreshToken);
+        _refreshTokens.Tokens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTokenIsRevoked_ReturnsInvalidRefreshToken()
+    {
+        _users.Seed(new User { Id = 1, Username = "demo", Email = "demo@example.com" });
+        _refreshTokens.Seed(new RefreshToken
+        {
+            UserId = 1,
+            TokenHash = "hash:refresh-old",
+            ExpiresAt = DateTime.UtcNow.AddDays(10),
+            RevokedAt = DateTime.UtcNow.AddMinutes(-1)
+        });
+
+        var result = await _sut.RefreshAsync(new RefreshTokenRequest { RefreshToken = "refresh-old" });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.InvalidRefreshToken);
+        _refreshTokens.UpdatedTokens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTokenIsExpired_ReturnsInvalidRefreshToken()
+    {
+        _users.Seed(new User { Id = 1, Username = "demo", Email = "demo@example.com" });
+        _refreshTokens.Seed(new RefreshToken
+        {
+            UserId = 1,
+            TokenHash = "hash:refresh-old",
+            ExpiresAt = DateTime.UtcNow.AddMinutes(-1)
+        });
+
+        var result = await _sut.RefreshAsync(new RefreshTokenRequest { RefreshToken = "refresh-old" });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.InvalidRefreshToken);
+        _refreshTokens.UpdatedTokens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenUserDoesNotExist_ReturnsInvalidRefreshToken()
+    {
+        _refreshTokens.Seed(new RefreshToken
+        {
+            UserId = 99,
+            TokenHash = "hash:refresh-old",
+            ExpiresAt = DateTime.UtcNow.AddDays(10)
+        });
+
+        var result = await _sut.RefreshAsync(new RefreshTokenRequest { RefreshToken = "refresh-old" });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.InvalidRefreshToken);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenTokenIsValid_RevokesOldTokenAndIssuesNewPair()
+    {
+        var user = new User { Id = 1, Username = "demo", Email = "demo@example.com" };
+        _users.Seed(user);
+        var oldToken = new RefreshToken
+        {
+            UserId = 1,
+            TokenHash = "hash:refresh-old",
+            ExpiresAt = DateTime.UtcNow.AddDays(10)
+        };
+        _refreshTokens.Seed(oldToken);
+
+        var result = await _sut.RefreshAsync(new RefreshTokenRequest { RefreshToken = "refresh-old" });
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Token.Should().Be("token-for-demo");
+        result.Value.RefreshToken.Should().Be("refresh-1");
+        oldToken.RevokedAt.Should().NotBeNull();
+        _refreshTokens.UpdatedTokens.Should().ContainSingle().Which.Should().BeSameAs(oldToken);
+        _refreshTokens.Tokens.Should().HaveCount(2);
+        _refreshTokens.Tokens.Should().Contain(t => t.TokenHash == "hash:refresh-1" && t.RevokedAt == null);
+    }
+
+    [Fact]
+    public async Task LogoutAsync_WhenTokenExists_RevokesItAndReturnsSuccess()
+    {
+        var storedToken = new RefreshToken
+        {
+            UserId = 1,
+            TokenHash = "hash:refresh-old",
+            ExpiresAt = DateTime.UtcNow.AddDays(10)
+        };
+        _refreshTokens.Seed(storedToken);
+
+        var result = await _sut.LogoutAsync(new LogoutRequest { RefreshToken = "refresh-old" });
+
+        result.IsSuccess.Should().BeTrue();
+        storedToken.RevokedAt.Should().NotBeNull();
+        _refreshTokens.UpdatedTokens.Should().ContainSingle().Which.Should().BeSameAs(storedToken);
+    }
+
+    [Fact]
+    public async Task LogoutAsync_WhenTokenDoesNotExist_ReturnsSuccessWithoutUpdating()
+    {
+        var result = await _sut.LogoutAsync(new LogoutRequest { RefreshToken = "unknown" });
+
+        result.IsSuccess.Should().BeTrue();
+        _refreshTokens.UpdatedTokens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LogoutAsync_WhenTokenIsAlreadyRevoked_ReturnsSuccessWithoutUpdating()
+    {
+        var revokedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var storedToken = new RefreshToken
+        {
+            UserId = 1,
+            TokenHash = "hash:refresh-old",
+            ExpiresAt = DateTime.UtcNow.AddDays(10),
+            RevokedAt = revokedAt
+        };
+        _refreshTokens.Seed(storedToken);
+
+        var result = await _sut.LogoutAsync(new LogoutRequest { RefreshToken = "refresh-old" });
+
+        result.IsSuccess.Should().BeTrue();
+        storedToken.RevokedAt.Should().Be(revokedAt);
+        _refreshTokens.UpdatedTokens.Should().BeEmpty();
     }
 
     private sealed class FakeTokenService : ITokenService
     {
+        private int _refreshCounter;
+
         public List<User> GeneratedFor { get; } = [];
 
-        public string GenerateToken(User user)
+        public string GenerateAccessToken(User user)
         {
             GeneratedFor.Add(user);
             return $"token-for-{user.Username}";
+        }
+
+        public GeneratedRefreshToken GenerateRefreshToken()
+        {
+            return new GeneratedRefreshToken($"refresh-{++_refreshCounter}", RefreshExpiry);
+        }
+
+        public string HashRefreshToken(string refreshToken)
+        {
+            return $"hash:{refreshToken}";
         }
     }
 

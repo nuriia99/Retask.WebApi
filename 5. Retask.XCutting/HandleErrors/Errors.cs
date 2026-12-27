@@ -8,6 +8,9 @@ public static class Errors
     public static readonly Error InvalidCredentials = new(
         ErrorType.Unauthorized, "auth.invalid_credentials", "Invalid email or password.");
 
+    public static readonly Error InvalidRefreshToken = new(
+        ErrorType.Unauthorized, "auth.invalid_refresh_token", "Refresh token is invalid or expired.");
+
     public static readonly Error EmailAlreadyExists = new(
         ErrorType.Conflict, "auth.email_already_exists", "A user with that email already exists.");
 

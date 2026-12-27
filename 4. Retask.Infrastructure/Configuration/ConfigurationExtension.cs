@@ -28,6 +28,7 @@ public static class ConfigurationExtension
             .Validate(settings => !string.IsNullOrWhiteSpace(settings.Issuer), "Jwt:Issuer is required.")
             .Validate(settings => !string.IsNullOrWhiteSpace(settings.Audience), "Jwt:Audience is required.")
             .Validate(settings => settings.ExpiresDays is > 0 and <= 365, "Jwt:ExpiresDays must be between 1 and 365.")
+            .Validate(settings => settings.RefreshTokenExpiresDays is > 0 and <= 365, "Jwt:RefreshTokenExpiresDays must be between 1 and 365.")
             .ValidateOnStart();
 
         services.AddSingleton<ITokenService, JwtTokenService>();
@@ -37,6 +38,7 @@ public static class ConfigurationExtension
         services.AddScoped<ITaskItemRepository, TaskItemRepository>();
         services.AddScoped<ITaskCompletionRepository, TaskCompletionRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
         return services;
     }
