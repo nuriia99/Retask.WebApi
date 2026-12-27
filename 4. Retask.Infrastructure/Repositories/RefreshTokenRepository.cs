@@ -33,4 +33,13 @@ public class RefreshTokenRepository : IRefreshTokenRepository
         _context.RefreshTokens.Update(refreshToken);
         await _context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task RevokeAllForUserAsync(int userId, DateTime revokedAt, CancellationToken cancellationToken = default)
+    {
+        await _context.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(t => t.RevokedAt, revokedAt),
+                cancellationToken);
+    }
 }

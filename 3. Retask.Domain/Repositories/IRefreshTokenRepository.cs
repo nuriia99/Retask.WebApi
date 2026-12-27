@@ -9,4 +9,6 @@ public interface IRefreshTokenRepository
     Task<RefreshToken> AddAsync(RefreshToken refreshToken, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(RefreshToken refreshToken, CancellationToken cancellationToken = default);
+
+    Task RevokeAllForUserAsync(int userId, DateTime revokedAt, CancellationToken cancellationToken = default);
 }

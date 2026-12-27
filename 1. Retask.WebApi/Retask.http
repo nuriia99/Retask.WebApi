@@ -41,6 +41,17 @@ Content-Type: application/json
 
 ###
 
+PUT {{Retask_HostAddress}}/api/auth/password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "ChangeMe123!",
+  "newPassword": "NewPassword123!"
+}
+
+###
+
 GET {{Retask_HostAddress}}/api/projects
 Authorization: Bearer {{token}}
 

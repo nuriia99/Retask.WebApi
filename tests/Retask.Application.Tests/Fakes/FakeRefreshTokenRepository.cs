@@ -46,4 +46,14 @@ internal sealed class FakeRefreshTokenRepository : IRefreshTokenRepository
         UpdatedTokens.Add(refreshToken);
         return Task.CompletedTask;
     }
+
+    public Task RevokeAllForUserAsync(int userId, DateTime revokedAt, CancellationToken cancellationToken = default)
+    {
+        foreach (var token in _tokens.Where(t => t.UserId == userId && t.RevokedAt is null))
+        {
+            token.RevokedAt = revokedAt;
+        }
+
+        return Task.CompletedTask;
+    }
 }

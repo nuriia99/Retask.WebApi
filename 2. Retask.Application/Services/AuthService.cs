@@ -13,17 +13,20 @@ public class AuthService : IAuthService
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly ITokenService _tokenService;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly ICurrentUserService _currentUser;
 
     public AuthService(
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
         ITokenService tokenService,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        ICurrentUserService currentUser)
     {
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _tokenService = tokenService;
         _passwordHasher = passwordHasher;
+        _currentUser = currentUser;
     }
 
     public async Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
@@ -89,6 +92,32 @@ public class AuthService : IAuthService
             storedToken.RevokedAt = DateTime.UtcNow;
             await _refreshTokenRepository.UpdateAsync(storedToken, cancellationToken);
         }
+
+        return OperationResult.Success();
+    }
+
+    public async Task<OperationResult> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is null)
+        {
+            return OperationResult.Failure(Errors.Unauthenticated);
+        }
+
+        var user = await _userRepository.GetByIdAsync(userId.Value, cancellationToken);
+        if (user is null)
+        {
+            return OperationResult.Failure(Errors.Unauthenticated);
+        }
+
+        if (!_passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
+        {
+            return OperationResult.Failure(Errors.InvalidCurrentPassword);
+        }
+
+        user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
+        await _userRepository.UpdateAsync(user, cancellationToken);
+        await _refreshTokenRepository.RevokeAllForUserAsync(userId.Value, DateTime.UtcNow, cancellationToken);
 
         return OperationResult.Success();
     }

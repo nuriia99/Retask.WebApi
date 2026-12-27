@@ -11,6 +11,9 @@ public static class Errors
     public static readonly Error InvalidRefreshToken = new(
         ErrorType.Unauthorized, "auth.invalid_refresh_token", "Refresh token is invalid or expired.");
 
+    public static readonly Error InvalidCurrentPassword = new(
+        ErrorType.Validation, "auth.invalid_current_password", "Current password is incorrect.");
+
     public static readonly Error EmailAlreadyExists = new(
         ErrorType.Conflict, "auth.email_already_exists", "A user with that email already exists.");
 

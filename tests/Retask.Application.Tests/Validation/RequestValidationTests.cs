@@ -11,6 +11,7 @@ public class RequestValidationTests
 {
     private const string ValidSecret = "Password123";
     private const string ShortSecret = "short";
+    private const string NewValidSecret = "NewSecret123";
 
     public static TheoryData<object> ValidRequests => new()
     {
@@ -18,6 +19,7 @@ public class RequestValidationTests
         new RegisterRequest { Username = "demo", Email = "demo@example.com", Password = ValidSecret },
         new RefreshTokenRequest { RefreshToken = "refresh-token" },
         new LogoutRequest { RefreshToken = "refresh-token" },
+        new ChangePasswordRequest { CurrentPassword = ValidSecret, NewPassword = NewValidSecret },
         new CreateProjectRequest { Name = "Project", Description = "Description" },
         new UpdateProjectRequest { Name = "Project", Description = null },
         new CreateTaskRequest
@@ -52,6 +54,8 @@ public class RequestValidationTests
         { new RegisterRequest { Username = "demo", Email = "demo@example.com", Password = ShortSecret }, "Password" },
         { new RefreshTokenRequest { RefreshToken = string.Empty }, "RefreshToken" },
         { new LogoutRequest { RefreshToken = string.Empty }, "RefreshToken" },
+        { new ChangePasswordRequest { CurrentPassword = string.Empty, NewPassword = NewValidSecret }, "CurrentPassword" },
+        { new ChangePasswordRequest { CurrentPassword = ValidSecret, NewPassword = ShortSecret }, "NewPassword" },
         { new CreateProjectRequest { Name = string.Empty }, "Name" },
         { new CreateProjectRequest { Name = "Project", Description = new string('x', 1001) }, "Description" },
         { new UpdateProjectRequest { Name = string.Empty }, "Name" },
