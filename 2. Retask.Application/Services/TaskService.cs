@@ -12,15 +12,18 @@ public class TaskService : ITaskService
 {
     private readonly ITaskItemRepository _taskRepository;
     private readonly IProjectRepository _projectRepository;
+    private readonly ITaskCompletionRepository _completionRepository;
     private readonly ICurrentUserService _currentUser;
 
     public TaskService(
         ITaskItemRepository taskRepository,
         IProjectRepository projectRepository,
+        ITaskCompletionRepository completionRepository,
         ICurrentUserService currentUser)
     {
         _taskRepository = taskRepository;
         _projectRepository = projectRepository;
+        _completionRepository = completionRepository;
         _currentUser = currentUser;
     }
 
@@ -77,6 +80,28 @@ public class TaskService : ITaskService
 
         var tasks = await _taskRepository.GetByProjectIdAsync(projectId, cancellationToken);
         return OperationResult<List<TaskDto>>.Success(tasks.Select(t => t.ToDto()).ToList());
+    }
+
+    public async Task<OperationResult<List<TaskCompletionDto>>> GetCompletionsAsync(int taskId, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.IsAuthenticated)
+        {
+            return OperationResult<List<TaskCompletionDto>>.Failure(Errors.Unauthenticated);
+        }
+
+        var task = await _taskRepository.GetByIdAsync(taskId, cancellationToken);
+        if (task is null)
+        {
+            return OperationResult<List<TaskCompletionDto>>.Failure(Errors.TaskNotFound);
+        }
+
+        if (!_currentUser.CanAccess(task.CreatedByUserId))
+        {
+            return OperationResult<List<TaskCompletionDto>>.Failure(Errors.Forbidden);
+        }
+
+        var completions = await _completionRepository.GetByTaskItemIdAsync(taskId, cancellationToken);
+        return OperationResult<List<TaskCompletionDto>>.Success(completions.Select(c => c.ToDto()).ToList());
     }
 
     public async Task<OperationResult<TaskDto>> CreateAsync(CreateTaskRequest request, CancellationToken cancellationToken = default)

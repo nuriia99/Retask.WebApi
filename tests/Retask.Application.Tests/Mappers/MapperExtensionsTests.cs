@@ -90,6 +90,24 @@ public class MapperExtensionsTests
     }
 
     [Fact]
+    public void ToDto_TaskCompletion_MapsAllFields()
+    {
+        var completedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var completion = new TaskCompletion
+        {
+            Id = 8,
+            TaskItemId = 4,
+            CompletedAt = completedAt,
+            WasCompleted = true,
+            Notes = "Done"
+        };
+
+        var dto = completion.ToDto();
+
+        dto.Should().Be(new TaskCompletionDto(8, 4, completedAt, true, "Done"));
+    }
+
+    [Fact]
     public void ToPlannedDto_WithoutProject_UsesEmptyProjectName()
     {
         var task = new TaskItem { Id = 4, Title = "Orphan", Project = null! };
