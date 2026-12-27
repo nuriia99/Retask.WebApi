@@ -51,7 +51,7 @@ Non-secret settings live in `1. Retask.WebApi/appsettings.json`:
 | Section | Keys | Notes |
 |---|---|---|
 | `ConnectionStrings` | `DefaultConnection` | Placeholder only; override with user-secrets, environment variable `ConnectionStrings__DefaultConnection` or a vault |
-| `Jwt` | `Key`, `Issuer`, `Audience`, `ExpiresDays`, `RefreshTokenExpiresDays` | `Key` must be at least 32 characters; values are validated at startup |
+| `Jwt` | `Key`, `Issuer`, `Audience`, `AccessTokenMinutes`, `RefreshTokenExpiresDays` | `Key` must be at least 32 characters; values are validated at startup (default access token 15 minutes, refresh token 30 days) |
 | `Cors` | `AllowedOrigins` | Array of allowed origins; empty disallows cross-origin browser calls |
 | `RateLimiting` | `AuthPermitLimit`, `AuthWindowSeconds` | Per-IP fixed window for `/api/auth/*` (default 10 requests per 60s) |
 | `OpenTelemetry` | `ServiceName`, `OtlpEndpoint` | Traces and metrics are always collected; OTLP export is enabled only when `OtlpEndpoint` is set |

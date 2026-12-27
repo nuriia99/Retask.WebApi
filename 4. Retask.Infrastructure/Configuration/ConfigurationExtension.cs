@@ -27,7 +27,7 @@ public static class ConfigurationExtension
             .Validate(settings => settings.Key.Length >= 32, "Jwt:Key must be at least 32 characters.")
             .Validate(settings => !string.IsNullOrWhiteSpace(settings.Issuer), "Jwt:Issuer is required.")
             .Validate(settings => !string.IsNullOrWhiteSpace(settings.Audience), "Jwt:Audience is required.")
-            .Validate(settings => settings.ExpiresDays is > 0 and <= 365, "Jwt:ExpiresDays must be between 1 and 365.")
+            .Validate(settings => settings.AccessTokenMinutes is > 0 and <= 1440, "Jwt:AccessTokenMinutes must be between 1 and 1440.")
             .Validate(settings => settings.RefreshTokenExpiresDays is > 0 and <= 365, "Jwt:RefreshTokenExpiresDays must be between 1 and 365.")
             .ValidateOnStart();
 
