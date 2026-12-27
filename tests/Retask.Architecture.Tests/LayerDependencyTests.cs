@@ -50,11 +50,14 @@ public class LayerDependencyTests
     }
 
     [Fact]
-    public void Application_ReferencesOnlyDomainAndFramework()
+    public void Application_ReferencesOnlyDomainAndXCutting()
     {
         var project = LoadProject(ApplicationProject);
+        var references = ProjectReferences(project);
 
-        ProjectReferences(project).Should().OnlyContain(path => path.EndsWith("Retask.Domain.csproj"));
+        references.Should().HaveCount(2);
+        references.Should().Contain(path => path.EndsWith("Retask.Domain.csproj"));
+        references.Should().Contain(path => path.EndsWith("Retask.XCutting.csproj"));
         PackageReferences(project).Should().NotContain("Microsoft.EntityFrameworkCore");
         PackageReferences(project).Should().NotContain("Microsoft.AspNetCore.Http");
         PackageReferences(project).Should().NotContain("Microsoft.AspNetCore.Http.Abstractions");

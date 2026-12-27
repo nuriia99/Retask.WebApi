@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\3. Retask.Domain\Retask.Domain.csproj" />
+    <ProjectReference Include="..\5. Retask.XCutting\Retask.XCutting.csproj" />
   </ItemGroup>
 
   <ItemGroup>

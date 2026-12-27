@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 using Retask.Application.DTOs.Requests.Plan;
 using Retask.Application.DTOs.Responses.Plan;
 using Retask.Application.Interfaces;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.WebApi.Controllers;
 
@@ -20,14 +20,14 @@ public class PlanController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<PlanResponse>> GetPlan([FromBody] PlanRequest request)
+    public Task<PlanResponse> GetPlan([FromBody] PlanRequest request)
     {
-        return Ok(await _planService.GetDailyPlanAsync(request.AvailableMinutes));
+        return _planService.GetDailyPlanAsync(request.AvailableMinutes);
     }
 
     [HttpPost("complete")]
-    public async Task<IActionResult> MarkCompletion([FromBody] MarkCompletionRequest request)
+    public Task<OperationResult> MarkCompletion([FromBody] MarkCompletionRequest request)
     {
-        return await _planService.MarkCompletionAsync(request) ? Ok() : BadRequest("Task not found");
+        return _planService.MarkCompletionAsync(request);
     }
 }

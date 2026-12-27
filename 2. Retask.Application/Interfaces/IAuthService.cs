@@ -1,10 +1,12 @@
 using Retask.Application.DTOs.Requests.Auth;
 using Retask.Application.DTOs.Responses.Auth;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.Application.Interfaces;
 
 public interface IAuthService
 {
-    Task<AuthResponse?> RegisterAsync(RegisterRequest request);
-    Task<AuthResponse?> LoginAsync(LoginRequest request);
+    Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request);
+
+    Task<OperationResult<AuthResponse>> LoginAsync(LoginRequest request);
 }

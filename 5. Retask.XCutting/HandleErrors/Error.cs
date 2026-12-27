@@ -1,6 +1,12 @@
-using System.Net;
+namespace Retask.XCutting.HandleErrors;
 
-namespace Retask.XCutting.HandleErrors
+public enum ErrorType
 {
-    public sealed record Error(HttpStatusCode Code, string Description) { }
+    Validation,
+    Unauthorized,
+    Forbidden,
+    NotFound,
+    Conflict
 }
+
+public sealed record Error(ErrorType Type, string Code, string Description);

@@ -1,9 +1,8 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 using Retask.Application.DTOs.Requests.Auth;
 using Retask.Application.DTOs.Responses.Auth;
 using Retask.Application.Interfaces;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.WebApi.Controllers;
 
@@ -19,16 +18,14 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResponse>> Register([FromBody] RegisterRequest request)
+    public Task<OperationResult<AuthResponse>> Register([FromBody] RegisterRequest request)
     {
-        var result = await _authService.RegisterAsync(request);
-        return result is null ? BadRequest("Email already exists") : Ok(result);
+        return _authService.RegisterAsync(request);
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
+    public Task<OperationResult<AuthResponse>> Login([FromBody] LoginRequest request)
     {
-        var result = await _authService.LoginAsync(request);
-        return result is null ? Unauthorized("Invalid credentials") : Ok(result);
+        return _authService.LoginAsync(request);
     }
 }
