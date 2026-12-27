@@ -14,7 +14,7 @@ public class JwtTokenServiceTests
         Key = "test-signing-key-that-is-long-enough-for-hs256",
         Issuer = "Retask.Tests",
         Audience = "Retask.Tests",
-        ExpiresDays = 7,
+        AccessTokenMinutes = 15,
         RefreshTokenExpiresDays = 30
     };
 
@@ -40,7 +40,7 @@ public class JwtTokenServiceTests
         jwt.Claims.Should().Contain(c => c.Type == ClaimTypes.Email && c.Value == "nuria@example.com");
         jwt.Claims.Should().Contain(c => c.Type == ClaimTypes.Name && c.Value == "nuria");
         jwt.Claims.Should().Contain(c => c.Type == ClaimsConstants.IsAdmin && c.Value == "true");
-        jwt.ValidTo.Should().BeCloseTo(DateTime.UtcNow.AddDays(Settings.ExpiresDays), TimeSpan.FromMinutes(2));
+        jwt.ValidTo.Should().BeCloseTo(DateTime.UtcNow.AddMinutes(Settings.AccessTokenMinutes), TimeSpan.FromMinutes(1));
     }
 
     [Fact]

@@ -30,7 +30,7 @@ public class ConfigurationExtensionTests
         settings.Key.Should().Be("test-signing-key-that-is-long-enough-for-hs256");
         settings.Issuer.Should().Be("Retask.Tests");
         settings.Audience.Should().Be("Retask.Tests");
-        settings.ExpiresDays.Should().Be(7);
+        settings.AccessTokenMinutes.Should().Be(15);
         settings.RefreshTokenExpiresDays.Should().Be(30);
     }
 
@@ -38,7 +38,7 @@ public class ConfigurationExtensionTests
     [InlineData("Jwt:Key", "short")]
     [InlineData("Jwt:Issuer", "")]
     [InlineData("Jwt:Audience", "")]
-    [InlineData("Jwt:ExpiresDays", "0")]
+    [InlineData("Jwt:AccessTokenMinutes", "0")]
     [InlineData("Jwt:RefreshTokenExpiresDays", "0")]
     public void AddInfrastructure_WithInvalidJwtSetting_ThrowsValidationException(string key, string value)
     {
@@ -70,7 +70,7 @@ public class ConfigurationExtensionTests
             ["Jwt:Key"] = "test-signing-key-that-is-long-enough-for-hs256",
             ["Jwt:Issuer"] = "Retask.Tests",
             ["Jwt:Audience"] = "Retask.Tests",
-            ["Jwt:ExpiresDays"] = "7",
+            ["Jwt:AccessTokenMinutes"] = "15",
             ["Jwt:RefreshTokenExpiresDays"] = "30"
         };
     }
