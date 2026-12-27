@@ -1,4 +1,5 @@
 using Retask.Application.DTOs.Requests.Auth;
+using Retask.Application.DTOs.Responses.Auth;
 using Retask.Application.Interfaces;
 using Retask.Application.Services;
 using Retask.Application.Tests.Fakes;
@@ -427,6 +428,45 @@ public class AuthServiceTests
         activeToken.RevokedAt.Should().NotBeNull();
         alreadyRevokedToken.RevokedAt.Should().Be(revokedAt);
         otherUserToken.RevokedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetCurrentUserAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.GetCurrentUserAsync();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+    }
+
+    [Fact]
+    public async Task GetCurrentUserAsync_WhenUserDoesNotExist_ReturnsUnauthenticated()
+    {
+        var result = await _sut.GetCurrentUserAsync();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+    }
+
+    [Fact]
+    public async Task GetCurrentUserAsync_WhenAuthenticated_ReturnsProfile()
+    {
+        var createdAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        _users.Seed(new User
+        {
+            Id = 1,
+            Username = "demo",
+            Email = "demo@example.com",
+            IsAdmin = true,
+            CreatedAt = createdAt
+        });
+
+        var result = await _sut.GetCurrentUserAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be(new UserProfileDto(1, "demo", "demo@example.com", true, createdAt));
     }
 
     private sealed class FakeTokenService : ITokenService

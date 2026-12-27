@@ -46,6 +46,13 @@ public class AuthController : ControllerBase
     }
 
     [Authorize]
+    [HttpGet("me")]
+    public Task<OperationResult<UserProfileDto>> Me(CancellationToken cancellationToken)
+    {
+        return _authService.GetCurrentUserAsync(cancellationToken);
+    }
+
+    [Authorize]
     [HttpPut("password")]
     public Task<OperationResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken cancellationToken)
     {

@@ -123,6 +123,24 @@ public class AuthService : IAuthService
         return OperationResult.Success();
     }
 
+    public async Task<OperationResult<UserProfileDto>> GetCurrentUserAsync(CancellationToken cancellationToken = default)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is null)
+        {
+            return OperationResult<UserProfileDto>.Failure(Errors.Unauthenticated);
+        }
+
+        var user = await _userRepository.GetByIdAsync(userId.Value, cancellationToken);
+        if (user is null)
+        {
+            return OperationResult<UserProfileDto>.Failure(Errors.Unauthenticated);
+        }
+
+        return OperationResult<UserProfileDto>.Success(
+            new UserProfileDto(user.Id, user.Username, user.Email, user.IsAdmin, user.CreatedAt));
+    }
+
     private static string NormalizeEmail(string email)
     {
         return email.Trim().ToLowerInvariant();

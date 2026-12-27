@@ -41,6 +41,11 @@ Content-Type: application/json
 
 ###
 
+GET {{Retask_HostAddress}}/api/auth/me
+Authorization: Bearer {{token}}
+
+###
+
 PUT {{Retask_HostAddress}}/api/auth/password
 Authorization: Bearer {{token}}
 Content-Type: application/json
