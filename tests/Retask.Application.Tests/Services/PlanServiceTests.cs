@@ -209,6 +209,76 @@ public class PlanServiceTests
         completion.Notes.Should().Be("Blocked");
     }
 
+    [Fact]
+    public async Task GetHistoryAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
+    {
+        _currentUser.UserId = null;
+
+        var result = await _sut.GetHistoryAsync(new DateTime(2026, 12, 27));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Unauthenticated);
+    }
+
+    [Fact]
+    public async Task GetHistoryAsync_ReturnsOnlyCurrentUserCompletionsForRequestedDay()
+    {
+        await _completions.AddAsync(new TaskCompletion
+        {
+            TaskItemId = 1,
+            TaskItem = new TaskItem { Id = 1, Title = "Write docs", CreatedByUserId = OwnerId },
+            CompletedAt = new DateTime(2026, 12, 27, 10, 0, 0, DateTimeKind.Utc),
+            WasCompleted = true,
+            Notes = "Done"
+        });
+        await _completions.AddAsync(new TaskCompletion
+        {
+            TaskItemId = 2,
+            TaskItem = new TaskItem { Id = 2, Title = "Other user task", CreatedByUserId = 2 },
+            CompletedAt = new DateTime(2026, 12, 27, 11, 0, 0, DateTimeKind.Utc),
+            WasCompleted = true
+        });
+        await _completions.AddAsync(new TaskCompletion
+        {
+            TaskItemId = 3,
+            TaskItem = new TaskItem { Id = 3, Title = "Another day", CreatedByUserId = OwnerId },
+            CompletedAt = new DateTime(2026, 12, 26, 10, 0, 0, DateTimeKind.Utc),
+            WasCompleted = true
+        });
+
+        var result = await _sut.GetHistoryAsync(new DateTime(2026, 12, 27));
+
+        result.IsSuccess.Should().BeTrue();
+        var completion = result.Value.Should().ContainSingle().Subject;
+        completion.TaskItemId.Should().Be(1);
+        completion.TaskTitle.Should().Be("Write docs");
+        completion.CompletedAt.Should().Be(new DateTime(2026, 12, 27, 10, 0, 0, DateTimeKind.Utc));
+        completion.WasCompleted.Should().BeTrue();
+        completion.Notes.Should().Be("Done");
+        _completions.LastRequestedDate.Should().Be(new DateTime(2026, 12, 27, 0, 0, 0, DateTimeKind.Utc));
+        _completions.LastRequestedDate!.Value.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
+    [Fact]
+    public async Task GetHistoryAsync_WhenDateIsNull_UsesTodayInUtc()
+    {
+        var today = DateTime.UtcNow.Date;
+        await _completions.AddAsync(new TaskCompletion
+        {
+            TaskItemId = 1,
+            TaskItem = new TaskItem { Id = 1, Title = "Today task", CreatedByUserId = OwnerId },
+            CompletedAt = today.AddHours(1),
+            WasCompleted = true
+        });
+
+        var result = await _sut.GetHistoryAsync(null);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().ContainSingle();
+        _completions.LastRequestedDate.Should().Be(today);
+        _completions.LastRequestedDate!.Value.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
     private async Task<DTOs.Responses.Plan.PlanResponse> GetPlanAsync(int availableMinutes)
     {
         var result = await _sut.GetDailyPlanAsync(availableMinutes);

@@ -91,4 +91,20 @@ public class PlanService : IPlanService
 
         return OperationResult.Success();
     }
+
+    public async Task<OperationResult<List<DailyCompletionDto>>> GetHistoryAsync(DateTime? date, CancellationToken cancellationToken = default)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is null)
+        {
+            return OperationResult<List<DailyCompletionDto>>.Failure(Errors.Unauthenticated);
+        }
+
+        var requestedDate = date ?? DateTime.UtcNow;
+        var day = DateTime.SpecifyKind(requestedDate.Date, DateTimeKind.Utc);
+        var completions = await _completionRepository.GetByDateAsync(day, userId.Value, cancellationToken);
+
+        return OperationResult<List<DailyCompletionDto>>.Success(
+            completions.Select(c => c.ToDailyCompletionDto()).ToList());
+    }
 }
