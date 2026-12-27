@@ -1,4 +1,5 @@
 @Retask_HostAddress = http://localhost:5294
+@token = paste-token-here
 
 POST {{Retask_HostAddress}}/api/auth/register
 Content-Type: application/json
@@ -20,3 +21,46 @@ Content-Type: application/json
 }
 
 ###
+
+GET {{Retask_HostAddress}}/api/projects
+Authorization: Bearer {{token}}
+
+###
+
+POST {{Retask_HostAddress}}/api/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Inbox",
+  "description": "Default project"
+}
+
+###
+
+POST {{Retask_HostAddress}}/api/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Write the README",
+  "description": "Document setup and migrations",
+  "estimatedMinutes": 30,
+  "recurrenceDays": 7,
+  "priority": 1,
+  "projectId": 1
+}
+
+###
+
+POST {{Retask_HostAddress}}/api/plan
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "availableMinutes": 120
+}
+
+###
+
+GET {{Retask_HostAddress}}/health
