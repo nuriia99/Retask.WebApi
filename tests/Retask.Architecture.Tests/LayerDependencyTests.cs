@@ -20,7 +20,23 @@ public class LayerDependencyTests
         "5. Retask.XCutting"
     ];
 
+    private static readonly Regex TypeDeclarationPattern = new(
+        @"^\s*(?:public|private|protected|internal)?\s*(?:static|sealed|abstract|partial|readonly|file)?\s*(?:class|interface|struct|record(?:\s+(?:class|struct))?|enum)\s+[A-Za-z_]\w*",
+        RegexOptions.Multiline | RegexOptions.Compiled);
+
     private static readonly string RepoRoot = FindRepoRoot();
+
+    [Fact]
+    public void SourceFiles_DeclareAtMostOneType()
+    {
+        var offendingFiles = Directory.EnumerateFiles(RepoRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(file => !IsBuildOutput(file))
+            .Where(file => TypeDeclarationPattern.Matches(File.ReadAllText(file)).Count > 1)
+            .Select(file => Path.GetRelativePath(RepoRoot, file).Replace('\\', '/'))
+            .ToArray();
+
+        offendingFiles.Should().BeEmpty();
+    }
 
     [Fact]
     public void Domain_HasNoProjectOrPackageDependencies()

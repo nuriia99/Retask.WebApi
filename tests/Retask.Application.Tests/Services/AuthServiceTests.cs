@@ -1,6 +1,5 @@
 using Retask.Application.DTOs.Requests.Auth;
 using Retask.Application.DTOs.Responses.Auth;
-using Retask.Application.Interfaces;
 using Retask.Application.Services;
 using Retask.Application.Tests.Fakes;
 using Retask.Domain.Entities;
@@ -13,8 +12,6 @@ public class AuthServiceTests
     private const string ValidSecret = "Password123";
     private const string WrongSecret = "WrongPassword";
     private const string NewValidSecret = "NewSecret123";
-
-    private static readonly DateTime RefreshExpiry = new(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     private readonly FakeUserRepository _users = new();
     private readonly FakeRefreshTokenRepository _refreshTokens = new();
@@ -72,7 +69,7 @@ public class AuthServiceTests
         var storedToken = _refreshTokens.Tokens.Should().ContainSingle().Subject;
         storedToken.UserId.Should().Be(created.Id);
         storedToken.TokenHash.Should().Be("hash:refresh-1");
-        storedToken.ExpiresAt.Should().Be(RefreshExpiry);
+        storedToken.ExpiresAt.Should().Be(FakeTokenService.RefreshExpiry);
         storedToken.RevokedAt.Should().BeNull();
     }
 
@@ -467,41 +464,5 @@ public class AuthServiceTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().Be(new UserProfileDto(1, "demo", "demo@example.com", true, createdAt));
-    }
-
-    private sealed class FakeTokenService : ITokenService
-    {
-        private int _refreshCounter;
-
-        public List<User> GeneratedFor { get; } = [];
-
-        public string GenerateAccessToken(User user)
-        {
-            GeneratedFor.Add(user);
-            return $"token-for-{user.Username}";
-        }
-
-        public GeneratedRefreshToken GenerateRefreshToken()
-        {
-            return new GeneratedRefreshToken($"refresh-{++_refreshCounter}", RefreshExpiry);
-        }
-
-        public string HashRefreshToken(string refreshToken)
-        {
-            return $"hash:{refreshToken}";
-        }
-    }
-
-    private sealed class FakePasswordHasher : IPasswordHasher
-    {
-        public string Hash(string password)
-        {
-            return $"hashed:{password}";
-        }
-
-        public bool Verify(string password, string hash)
-        {
-            return hash == $"hashed:{password}";
-        }
     }
 }
