@@ -18,7 +18,7 @@ public class UserRepository : IUserRepository
     {
         return await _context.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Email.ToLower() == email, cancellationToken);
     }
 
     public async Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default)

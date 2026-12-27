@@ -76,6 +76,58 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task RegisterAsync_WhenEmailAlreadyExistsInAnotherCase_ReturnsConflict()
+    {
+        _users.Seed(new User { Email = "demo@example.com", Username = "demo", PasswordHash = "hash" });
+
+        var result = await _sut.RegisterAsync(new RegisterRequest
+        {
+            Username = "other",
+            Email = "DEMO@Example.com",
+            Password = ValidSecret
+        });
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.EmailAlreadyExists);
+        _users.Users.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task RegisterAsync_NormalizesEmailBeforeSaving()
+    {
+        var result = await _sut.RegisterAsync(new RegisterRequest
+        {
+            Username = "nuria",
+            Email = "  Nuria@Example.COM  ",
+            Password = ValidSecret
+        });
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Email.Should().Be("nuria@example.com");
+        _users.Users.Should().ContainSingle().Which.Email.Should().Be("nuria@example.com");
+    }
+
+    [Fact]
+    public async Task LoginAsync_WhenEmailDiffersInCase_LogsIn()
+    {
+        _users.Seed(new User
+        {
+            Email = "demo@example.com",
+            Username = "demo",
+            PasswordHash = _passwordHasher.Hash(ValidSecret)
+        });
+
+        var result = await _sut.LoginAsync(new LoginRequest
+        {
+            Email = "DEMO@EXAMPLE.COM",
+            Password = ValidSecret
+        });
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Email.Should().Be("demo@example.com");
+    }
+
+    [Fact]
     public async Task LoginAsync_WhenUserDoesNotExist_ReturnsInvalidCredentials()
     {
         var result = await _sut.LoginAsync(new LoginRequest

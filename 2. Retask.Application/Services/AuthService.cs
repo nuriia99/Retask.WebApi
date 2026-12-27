@@ -31,7 +31,8 @@ public class AuthService : IAuthService
 
     public async Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
     {
-        var existing = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
+        var email = NormalizeEmail(request.Email);
+        var existing = await _userRepository.GetByEmailAsync(email, cancellationToken);
         if (existing is not null)
         {
             return OperationResult<AuthResponse>.Failure(Errors.EmailAlreadyExists);
@@ -40,7 +41,7 @@ public class AuthService : IAuthService
         var user = new User
         {
             Username = request.Username,
-            Email = request.Email,
+            Email = email,
             PasswordHash = _passwordHasher.Hash(request.Password)
         };
 
@@ -50,7 +51,7 @@ public class AuthService : IAuthService
 
     public async Task<OperationResult<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
-        var user = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
+        var user = await _userRepository.GetByEmailAsync(NormalizeEmail(request.Email), cancellationToken);
         if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
         {
             return OperationResult<AuthResponse>.Failure(Errors.InvalidCredentials);
@@ -120,6 +121,11 @@ public class AuthService : IAuthService
         await _refreshTokenRepository.RevokeAllForUserAsync(userId.Value, DateTime.UtcNow, cancellationToken);
 
         return OperationResult.Success();
+    }
+
+    private static string NormalizeEmail(string email)
+    {
+        return email.Trim().ToLowerInvariant();
     }
 
     private async Task<OperationResult<AuthResponse>> IssueTokensAsync(User user, CancellationToken cancellationToken)
