@@ -18,14 +18,14 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public Task<OperationResult<AuthResponse>> Register([FromBody] RegisterRequest request)
+    public Task<OperationResult<AuthResponse>> Register([FromBody] RegisterRequest request, CancellationToken cancellationToken)
     {
-        return _authService.RegisterAsync(request);
+        return _authService.RegisterAsync(request, cancellationToken);
     }
 
     [HttpPost("login")]
-    public Task<OperationResult<AuthResponse>> Login([FromBody] LoginRequest request)
+    public Task<OperationResult<AuthResponse>> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
-        return _authService.LoginAsync(request);
+        return _authService.LoginAsync(request, cancellationToken);
     }
 }

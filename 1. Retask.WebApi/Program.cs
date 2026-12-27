@@ -6,20 +6,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddJwtAuthentication(builder.Configuration);
-builder.Services.AddAuthorization();
-
-builder.Services.AddPresentationControllers();
-builder.Services.AddOpenApiDocumentation();
+builder.Services.AddPresentation();
 
 var app = builder.Build();
 
-app.UseHttpsRedirection();
-
-app.UseAuthentication();
-app.UseAuthorization();
-
-app.MapControllers();
-app.MapOpenApiDocumentation();
+app.MapPresentation();
 
 app.Run();

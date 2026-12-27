@@ -31,6 +31,16 @@ public class ProjectServiceTests
     }
 
     [Fact]
+    public async Task GetByIdAsync_PropagatesCancellationToken()
+    {
+        using var cts = new CancellationTokenSource();
+
+        await _sut.GetByIdAsync(1, cts.Token);
+
+        _projects.LastGetByIdToken.Should().Be(cts.Token);
+    }
+
+    [Fact]
     public async Task GetAllAsync_WhenUserIsNotAuthenticated_ReturnsUnauthenticated()
     {
         _currentUser.UserId = null;

@@ -10,7 +10,7 @@ internal sealed class FakeTaskCompletionRepository : ITaskCompletionRepository
 
     public IReadOnlyList<TaskCompletion> Completions => _completions;
 
-    public Task<TaskCompletion> AddAsync(TaskCompletion completion)
+    public Task<TaskCompletion> AddAsync(TaskCompletion completion, CancellationToken cancellationToken = default)
     {
         if (completion.Id == 0)
         {
@@ -21,7 +21,7 @@ internal sealed class FakeTaskCompletionRepository : ITaskCompletionRepository
         return Task.FromResult(completion);
     }
 
-    public Task<List<TaskCompletion>> GetByTaskItemIdAsync(int taskItemId)
+    public Task<List<TaskCompletion>> GetByTaskItemIdAsync(int taskItemId, CancellationToken cancellationToken = default)
     {
         return Task.FromResult(
             _completions
@@ -30,7 +30,7 @@ internal sealed class FakeTaskCompletionRepository : ITaskCompletionRepository
                 .ToList());
     }
 
-    public Task<List<TaskCompletion>> GetByDateAsync(DateTime date)
+    public Task<List<TaskCompletion>> GetByDateAsync(DateTime date, CancellationToken cancellationToken = default)
     {
         return Task.FromResult(_completions.Where(c => c.CompletedAt.Date == date.Date).ToList());
     }

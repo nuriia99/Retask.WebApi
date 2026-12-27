@@ -6,13 +6,13 @@ namespace Retask.Application.Interfaces;
 
 public interface IProjectService
 {
-    Task<OperationResult<List<ProjectDto>>> GetAllAsync();
+    Task<OperationResult<List<ProjectDto>>> GetAllAsync(CancellationToken cancellationToken = default);
 
-    Task<OperationResult<ProjectDto>> GetByIdAsync(int id);
+    Task<OperationResult<ProjectDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<OperationResult<ProjectDto>> CreateAsync(CreateProjectRequest request);
+    Task<OperationResult<ProjectDto>> CreateAsync(CreateProjectRequest request, CancellationToken cancellationToken = default);
 
-    Task<OperationResult> UpdateAsync(int id, UpdateProjectRequest request);
+    Task<OperationResult> UpdateAsync(int id, UpdateProjectRequest request, CancellationToken cancellationToken = default);
 
-    Task<OperationResult> DeleteAsync(int id);
+    Task<OperationResult> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

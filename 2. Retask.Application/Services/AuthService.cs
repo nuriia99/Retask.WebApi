@@ -1,12 +1,6 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 using Retask.Application.DTOs.Requests.Auth;
 using Retask.Application.DTOs.Responses.Auth;
 using Retask.Application.Interfaces;
-using Retask.Domain.Constants;
 using Retask.Domain.Entities;
 using Retask.Domain.Repositories;
 using Retask.XCutting.HandleErrors;
@@ -16,17 +10,17 @@ namespace Retask.Application.Services;
 public class AuthService : IAuthService
 {
     private readonly IUserRepository _userRepository;
-    private readonly IConfiguration _configuration;
+    private readonly ITokenService _tokenService;
 
-    public AuthService(IUserRepository userRepository, IConfiguration configuration)
+    public AuthService(IUserRepository userRepository, ITokenService tokenService)
     {
         _userRepository = userRepository;
-        _configuration = configuration;
+        _tokenService = tokenService;
     }
 
-    public async Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request)
+    public async Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
     {
-        var existing = await _userRepository.GetByEmailAsync(request.Email);
+        var existing = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
         if (existing is not null)
         {
             return OperationResult<AuthResponse>.Failure(Errors.EmailAlreadyExists);
@@ -39,47 +33,22 @@ public class AuthService : IAuthService
             PasswordHash = HashPassword(request.Password)
         };
 
-        var created = await _userRepository.AddAsync(user);
-        var token = GenerateToken(created);
+        var created = await _userRepository.AddAsync(user, cancellationToken);
 
         return OperationResult<AuthResponse>.Success(
-            new AuthResponse(created.Id, created.Username, created.Email, token));
+            new AuthResponse(created.Id, created.Username, created.Email, _tokenService.GenerateToken(created)));
     }
 
-    public async Task<OperationResult<AuthResponse>> LoginAsync(LoginRequest request)
+    public async Task<OperationResult<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
-        var user = await _userRepository.GetByEmailAsync(request.Email);
+        var user = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
         if (user is null || !VerifyPassword(request.Password, user.PasswordHash))
         {
             return OperationResult<AuthResponse>.Failure(Errors.InvalidCredentials);
         }
 
-        var token = GenerateToken(user);
         return OperationResult<AuthResponse>.Success(
-            new AuthResponse(user.Id, user.Username, user.Email, token));
-    }
-
-    private string GenerateToken(User user)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimsConstants.IsAdmin, user.IsAdmin.ToString().ToLower())
-        };
-
-        var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddDays(7),
-            signingCredentials: creds);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
+            new AuthResponse(user.Id, user.Username, user.Email, _tokenService.GenerateToken(user)));
     }
 
     private static string HashPassword(string password)

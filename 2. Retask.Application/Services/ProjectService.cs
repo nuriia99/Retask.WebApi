@@ -19,7 +19,7 @@ public class ProjectService : IProjectService
         _currentUser = currentUser;
     }
 
-    public async Task<OperationResult<List<ProjectDto>>> GetAllAsync()
+    public async Task<OperationResult<List<ProjectDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.UserId;
         if (userId is null)
@@ -27,18 +27,18 @@ public class ProjectService : IProjectService
             return OperationResult<List<ProjectDto>>.Failure(Errors.Unauthenticated);
         }
 
-        var projects = await _projectRepository.GetAllByUserIdAsync(userId.Value);
+        var projects = await _projectRepository.GetAllByUserIdAsync(userId.Value, cancellationToken);
         return OperationResult<List<ProjectDto>>.Success(projects.Select(p => p.ToDto()).ToList());
     }
 
-    public async Task<OperationResult<ProjectDto>> GetByIdAsync(int id)
+    public async Task<OperationResult<ProjectDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.IsAuthenticated)
         {
             return OperationResult<ProjectDto>.Failure(Errors.Unauthenticated);
         }
 
-        var project = await _projectRepository.GetByIdAsync(id);
+        var project = await _projectRepository.GetByIdAsync(id, cancellationToken);
         if (project is null)
         {
             return OperationResult<ProjectDto>.Failure(Errors.ProjectNotFound);
@@ -52,7 +52,7 @@ public class ProjectService : IProjectService
         return OperationResult<ProjectDto>.Success(project.ToDto());
     }
 
-    public async Task<OperationResult<ProjectDto>> CreateAsync(CreateProjectRequest request)
+    public async Task<OperationResult<ProjectDto>> CreateAsync(CreateProjectRequest request, CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.UserId;
         if (userId is null)
@@ -66,18 +66,18 @@ public class ProjectService : IProjectService
             Description = request.Description,
             CreatedByUserId = userId.Value
         };
-        var created = await _projectRepository.AddAsync(project);
+        var created = await _projectRepository.AddAsync(project, cancellationToken);
         return OperationResult<ProjectDto>.Success(created.ToDto());
     }
 
-    public async Task<OperationResult> UpdateAsync(int id, UpdateProjectRequest request)
+    public async Task<OperationResult> UpdateAsync(int id, UpdateProjectRequest request, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.IsAuthenticated)
         {
             return OperationResult.Failure(Errors.Unauthenticated);
         }
 
-        var project = await _projectRepository.GetByIdAsync(id);
+        var project = await _projectRepository.GetByIdAsync(id, cancellationToken);
         if (project is null)
         {
             return OperationResult.Failure(Errors.ProjectNotFound);
@@ -90,18 +90,18 @@ public class ProjectService : IProjectService
 
         project.Name = request.Name;
         project.Description = request.Description;
-        await _projectRepository.UpdateAsync(project);
+        await _projectRepository.UpdateAsync(project, cancellationToken);
         return OperationResult.Success();
     }
 
-    public async Task<OperationResult> DeleteAsync(int id)
+    public async Task<OperationResult> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.IsAuthenticated)
         {
             return OperationResult.Failure(Errors.Unauthenticated);
         }
 
-        var project = await _projectRepository.GetByIdAsync(id);
+        var project = await _projectRepository.GetByIdAsync(id, cancellationToken);
         if (project is null)
         {
             return OperationResult.Failure(Errors.ProjectNotFound);
@@ -112,7 +112,7 @@ public class ProjectService : IProjectService
             return OperationResult.Failure(Errors.Forbidden);
         }
 
-        await _projectRepository.DeleteAsync(id);
+        await _projectRepository.DeleteAsync(id, cancellationToken);
         return OperationResult.Success();
     }
 }

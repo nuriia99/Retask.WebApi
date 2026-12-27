@@ -24,7 +24,7 @@ public class TaskService : ITaskService
         _currentUser = currentUser;
     }
 
-    public async Task<OperationResult<List<TaskDto>>> GetAllAsync()
+    public async Task<OperationResult<List<TaskDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.UserId;
         if (userId is null)
@@ -32,18 +32,18 @@ public class TaskService : ITaskService
             return OperationResult<List<TaskDto>>.Failure(Errors.Unauthenticated);
         }
 
-        var tasks = await _taskRepository.GetAllByUserIdAsync(userId.Value);
+        var tasks = await _taskRepository.GetAllByUserIdAsync(userId.Value, cancellationToken);
         return OperationResult<List<TaskDto>>.Success(tasks.Select(t => t.ToDto()).ToList());
     }
 
-    public async Task<OperationResult<TaskDto>> GetByIdAsync(int id)
+    public async Task<OperationResult<TaskDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.IsAuthenticated)
         {
             return OperationResult<TaskDto>.Failure(Errors.Unauthenticated);
         }
 
-        var task = await _taskRepository.GetByIdAsync(id);
+        var task = await _taskRepository.GetByIdAsync(id, cancellationToken);
         if (task is null)
         {
             return OperationResult<TaskDto>.Failure(Errors.TaskNotFound);
@@ -57,14 +57,14 @@ public class TaskService : ITaskService
         return OperationResult<TaskDto>.Success(task.ToDto());
     }
 
-    public async Task<OperationResult<List<TaskDto>>> GetByProjectIdAsync(int projectId)
+    public async Task<OperationResult<List<TaskDto>>> GetByProjectIdAsync(int projectId, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.IsAuthenticated)
         {
             return OperationResult<List<TaskDto>>.Failure(Errors.Unauthenticated);
         }
 
-        var project = await _projectRepository.GetByIdAsync(projectId);
+        var project = await _projectRepository.GetByIdAsync(projectId, cancellationToken);
         if (project is null)
         {
             return OperationResult<List<TaskDto>>.Failure(Errors.ProjectNotFound);
@@ -75,11 +75,11 @@ public class TaskService : ITaskService
             return OperationResult<List<TaskDto>>.Failure(Errors.Forbidden);
         }
 
-        var tasks = await _taskRepository.GetByProjectIdAsync(projectId);
+        var tasks = await _taskRepository.GetByProjectIdAsync(projectId, cancellationToken);
         return OperationResult<List<TaskDto>>.Success(tasks.Select(t => t.ToDto()).ToList());
     }
 
-    public async Task<OperationResult<TaskDto>> CreateAsync(CreateTaskRequest request)
+    public async Task<OperationResult<TaskDto>> CreateAsync(CreateTaskRequest request, CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.UserId;
         if (userId is null)
@@ -87,7 +87,7 @@ public class TaskService : ITaskService
             return OperationResult<TaskDto>.Failure(Errors.Unauthenticated);
         }
 
-        var project = await _projectRepository.GetByIdAsync(request.ProjectId);
+        var project = await _projectRepository.GetByIdAsync(request.ProjectId, cancellationToken);
         if (project is null)
         {
             return OperationResult<TaskDto>.Failure(Errors.ProjectNotFound);
@@ -109,18 +109,18 @@ public class TaskService : ITaskService
             CreatedByUserId = userId.Value
         };
 
-        var created = await _taskRepository.AddAsync(task);
-        return OperationResult<TaskDto>.Success(created.ToDto());
+        var created = await _taskRepository.AddAsync(task, cancellationToken);
+        return OperationResult<TaskDto>.Success(created.ToDto(project.Name));
     }
 
-    public async Task<OperationResult> UpdateAsync(int id, UpdateTaskRequest request)
+    public async Task<OperationResult> UpdateAsync(int id, UpdateTaskRequest request, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.IsAuthenticated)
         {
             return OperationResult.Failure(Errors.Unauthenticated);
         }
 
-        var task = await _taskRepository.GetByIdAsync(id);
+        var task = await _taskRepository.GetByIdAsync(id, cancellationToken);
         if (task is null)
         {
             return OperationResult.Failure(Errors.TaskNotFound);
@@ -131,7 +131,7 @@ public class TaskService : ITaskService
             return OperationResult.Failure(Errors.Forbidden);
         }
 
-        var project = await _projectRepository.GetByIdAsync(request.ProjectId);
+        var project = await _projectRepository.GetByIdAsync(request.ProjectId, cancellationToken);
         if (project is null)
         {
             return OperationResult.Failure(Errors.ProjectNotFound);
@@ -150,18 +150,18 @@ public class TaskService : ITaskService
         task.ProjectId = request.ProjectId;
         task.IsActive = request.IsActive;
 
-        await _taskRepository.UpdateAsync(task);
+        await _taskRepository.UpdateAsync(task, cancellationToken);
         return OperationResult.Success();
     }
 
-    public async Task<OperationResult> DeleteAsync(int id)
+    public async Task<OperationResult> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.IsAuthenticated)
         {
             return OperationResult.Failure(Errors.Unauthenticated);
         }
 
-        var task = await _taskRepository.GetByIdAsync(id);
+        var task = await _taskRepository.GetByIdAsync(id, cancellationToken);
         if (task is null)
         {
             return OperationResult.Failure(Errors.TaskNotFound);
@@ -172,7 +172,7 @@ public class TaskService : ITaskService
             return OperationResult.Failure(Errors.Forbidden);
         }
 
-        await _taskRepository.DeleteAsync(id);
+        await _taskRepository.DeleteAsync(id, cancellationToken);
         return OperationResult.Success();
     }
 }

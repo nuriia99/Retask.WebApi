@@ -4,11 +4,17 @@ namespace Retask.Domain.Repositories;
 
 public interface ITaskItemRepository
 {
-    Task<TaskItem?> GetByIdAsync(int id);
-    Task<List<TaskItem>> GetAllByUserIdAsync(int userId);
-    Task<List<TaskItem>> GetDueTasksAsync(DateTime date, int userId);
-    Task<List<TaskItem>> GetByProjectIdAsync(int projectId);
-    Task<TaskItem> AddAsync(TaskItem task);
-    Task UpdateAsync(TaskItem task);
-    Task DeleteAsync(int id);
+    Task<TaskItem?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<List<TaskItem>> GetAllByUserIdAsync(int userId, CancellationToken cancellationToken = default);
+
+    Task<List<TaskItem>> GetDueTasksAsync(DateTime date, int userId, CancellationToken cancellationToken = default);
+
+    Task<List<TaskItem>> GetByProjectIdAsync(int projectId, CancellationToken cancellationToken = default);
+
+    Task<TaskItem> AddAsync(TaskItem task, CancellationToken cancellationToken = default);
+
+    Task UpdateAsync(TaskItem task, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

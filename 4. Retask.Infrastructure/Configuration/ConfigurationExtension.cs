@@ -1,26 +1,37 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-
+using Retask.Application.Interfaces;
 using Retask.Domain.Repositories;
+using Retask.Infrastructure.Authentication;
 using Retask.Infrastructure.Persistence;
 using Retask.Infrastructure.Repositories;
 
-namespace Retask.Infrastructure.Configuration
+namespace Retask.Infrastructure.Configuration;
+
+public static class ConfigurationExtension
 {
-    public static class ConfigurationExtension
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
-        public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
-        {
-            services.AddDbContext<RetaskDbContext>(options =>
-                options.UseNpgsql(config.GetConnectionString("DefaultConnection")));
+        services.AddDbContext<RetaskDbContext>(options =>
+            options.UseNpgsql(config.GetConnectionString("DefaultConnection")));
 
-            services.AddScoped<IProjectRepository, ProjectRepository>();
-            services.AddScoped<ITaskItemRepository, TaskItemRepository>();
-            services.AddScoped<ITaskCompletionRepository, TaskCompletionRepository>();
-            services.AddScoped<IUserRepository, UserRepository>();
+        services.AddOptions<JwtSettings>()
+            .Bind(config.GetSection(JwtSettings.SectionName))
+            .Validate(settings => !string.IsNullOrWhiteSpace(settings.Key), "Jwt:Key is required.")
+            .Validate(settings => settings.Key.Length >= 32, "Jwt:Key must be at least 32 characters.")
+            .Validate(settings => !string.IsNullOrWhiteSpace(settings.Issuer), "Jwt:Issuer is required.")
+            .Validate(settings => !string.IsNullOrWhiteSpace(settings.Audience), "Jwt:Audience is required.")
+            .Validate(settings => settings.ExpiresDays is > 0 and <= 365, "Jwt:ExpiresDays must be between 1 and 365.")
+            .ValidateOnStart();
 
-            return services;
-        }
+        services.AddSingleton<ITokenService, JwtTokenService>();
+
+        services.AddScoped<IProjectRepository, ProjectRepository>();
+        services.AddScoped<ITaskItemRepository, TaskItemRepository>();
+        services.AddScoped<ITaskCompletionRepository, TaskCompletionRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+
+        return services;
     }
 }

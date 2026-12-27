@@ -20,14 +20,14 @@ public class PlanController : ControllerBase
     }
 
     [HttpPost]
-    public Task<OperationResult<PlanResponse>> GetPlan([FromBody] PlanRequest request)
+    public Task<OperationResult<PlanResponse>> GetPlan([FromBody] PlanRequest request, CancellationToken cancellationToken)
     {
-        return _planService.GetDailyPlanAsync(request.AvailableMinutes);
+        return _planService.GetDailyPlanAsync(request.AvailableMinutes, cancellationToken);
     }
 
     [HttpPost("complete")]
-    public Task<OperationResult> MarkCompletion([FromBody] MarkCompletionRequest request)
+    public Task<OperationResult> MarkCompletion([FromBody] MarkCompletionRequest request, CancellationToken cancellationToken)
     {
-        return _planService.MarkCompletionAsync(request);
+        return _planService.MarkCompletionAsync(request, cancellationToken);
     }
 }

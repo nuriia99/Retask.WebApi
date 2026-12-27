@@ -22,7 +22,7 @@ public class PlanService : IPlanService
         _currentUser = currentUser;
     }
 
-    public async Task<OperationResult<PlanResponse>> GetDailyPlanAsync(int availableMinutes)
+    public async Task<OperationResult<PlanResponse>> GetDailyPlanAsync(int availableMinutes, CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.UserId;
         if (userId is null)
@@ -31,7 +31,7 @@ public class PlanService : IPlanService
         }
 
         var today = DateTime.UtcNow.Date;
-        var dueTasks = await _taskRepository.GetDueTasksAsync(today, userId.Value);
+        var dueTasks = await _taskRepository.GetDueTasksAsync(today, userId.Value, cancellationToken);
 
         var sorted = dueTasks
             .OrderBy(t => t.Priority)
@@ -55,14 +55,14 @@ public class PlanService : IPlanService
         return OperationResult<PlanResponse>.Success(new PlanResponse(availableMinutes, totalPlanned, planned));
     }
 
-    public async Task<OperationResult> MarkCompletionAsync(MarkCompletionRequest request)
+    public async Task<OperationResult> MarkCompletionAsync(MarkCompletionRequest request, CancellationToken cancellationToken = default)
     {
         if (!_currentUser.IsAuthenticated)
         {
             return OperationResult.Failure(Errors.Unauthenticated);
         }
 
-        var task = await _taskRepository.GetByIdAsync(request.TaskItemId);
+        var task = await _taskRepository.GetByIdAsync(request.TaskItemId, cancellationToken);
         if (task is null)
         {
             return OperationResult.Failure(Errors.TaskNotFound);
@@ -81,12 +81,12 @@ public class PlanService : IPlanService
             CompletedAt = DateTime.UtcNow
         };
 
-        await _completionRepository.AddAsync(completion);
+        await _completionRepository.AddAsync(completion, cancellationToken);
 
         if (request.WasCompleted)
         {
             task.LastCompletedDate = DateTime.UtcNow;
-            await _taskRepository.UpdateAsync(task);
+            await _taskRepository.UpdateAsync(task, cancellationToken);
         }
 
         return OperationResult.Success();

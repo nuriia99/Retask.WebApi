@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-
 using Retask.Domain.Entities;
 using Retask.Domain.Repositories;
 using Retask.Infrastructure.Persistence;
@@ -15,58 +14,67 @@ public class TaskItemRepository : ITaskItemRepository
         _context = context;
     }
 
-    public async Task<TaskItem?> GetByIdAsync(int id)
+    public async Task<TaskItem?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         return await _context.TaskItems
+            .AsNoTracking()
             .Include(t => t.Project)
-            .FirstOrDefaultAsync(t => t.Id == id);
+            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
     }
 
-    public async Task<List<TaskItem>> GetAllByUserIdAsync(int userId)
+    public async Task<List<TaskItem>> GetAllByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         return await _context.TaskItems
+            .AsNoTracking()
             .Include(t => t.Project)
             .Where(t => t.CreatedByUserId == userId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<List<TaskItem>> GetDueTasksAsync(DateTime date, int userId)
+    public async Task<List<TaskItem>> GetDueTasksAsync(DateTime date, int userId, CancellationToken cancellationToken = default)
     {
-        var tasks = await _context.TaskItems
-            .Include(t => t.Project)
-            .Where(t => t.CreatedByUserId == userId && t.IsActive)
-            .ToListAsync();
-
-        return tasks.Where(t => t.IsDueToday(date)).ToList();
+        return await ApplyDueFilter(_context.TaskItems, date, userId).ToListAsync(cancellationToken);
     }
 
-    public async Task<List<TaskItem>> GetByProjectIdAsync(int projectId)
+    internal static IQueryable<TaskItem> ApplyDueFilter(IQueryable<TaskItem> query, DateTime date, int userId)
+    {
+        return query
+            .AsNoTracking()
+            .Include(t => t.Project)
+            .Where(t => t.CreatedByUserId == userId
+                && t.IsActive
+                && (t.LastCompletedDate == null || t.LastCompletedDate.Value.AddDays(t.RecurrenceDays) <= date));
+    }
+
+    public async Task<List<TaskItem>> GetByProjectIdAsync(int projectId, CancellationToken cancellationToken = default)
     {
         return await _context.TaskItems
+            .AsNoTracking()
+            .Include(t => t.Project)
             .Where(t => t.ProjectId == projectId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<TaskItem> AddAsync(TaskItem task)
+    public async Task<TaskItem> AddAsync(TaskItem task, CancellationToken cancellationToken = default)
     {
         _context.TaskItems.Add(task);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
         return task;
     }
 
-    public async Task UpdateAsync(TaskItem task)
+    public async Task UpdateAsync(TaskItem task, CancellationToken cancellationToken = default)
     {
         _context.TaskItems.Update(task);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var task = await _context.TaskItems.FindAsync(id);
+        var task = await _context.TaskItems.FindAsync([id], cancellationToken);
         if (task is not null)
         {
             _context.TaskItems.Remove(task);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 }
