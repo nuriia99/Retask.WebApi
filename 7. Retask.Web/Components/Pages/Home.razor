@@ -1,0 +1,105 @@
+﻿@page "/"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject ApiClient Api
+
+<PageTitle>Today - Retask</PageTitle>
+
+<h1>Today</h1>
+
+<div class="toolbar">
+    <label>
+        Minutes available
+        <input type="number" min="1" max="1440" @bind="_availableMinutes" />
+    </label>
+    <button @onclick="LoadPlanAsync" disabled="@_loading">Plan my day</button>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+
+@if (_message is not null)
+{
+    <div class="alert success">@_message</div>
+}
+
+@if (_plan is not null)
+{
+    <section class="card">
+        <h2>Planned @_plan.TotalMinutesPlanned / @_plan.TotalMinutesAvailable minutes</h2>
+        @if (_plan.Tasks.Count == 0)
+        {
+            <p class="muted">No tasks planned. Add tasks or increase your available minutes.</p>
+        }
+        else
+        {
+            <ul class="task-list">
+                @foreach (var task in _plan.Tasks)
+                {
+                    <li class="task-item">
+                        <div>
+                            <strong>@task.Title</strong>
+                            <div class="muted">
+                                @task.ProjectName · @task.EstimatedMinutes min ·
+                                <span class="badge priority-@task.Priority.ToString().ToLowerInvariant()">@task.Priority</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(task.Description))
+                            {
+                                <div>@task.Description</div>
+                            }
+                        </div>
+                        <button @onclick="() => CompleteAsync(task.Id)" disabled="@_loading">Done</button>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    private int _availableMinutes = 120;
+    private PlanResponseDto? _plan;
+    private string? _error;
+    private string? _message;
+    private bool _loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPlanAsync();
+    }
+
+    private async Task LoadPlanAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        var result = await Api.GetPlanAsync(_availableMinutes);
+        _loading = false;
+
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _plan = result.Value;
+    }
+
+    private async Task CompleteAsync(int taskId)
+    {
+        _error = null;
+        _message = null;
+
+        var result = await Api.MarkCompletionAsync(new MarkCompletionRequestDto(taskId, true, null));
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _message = "Task marked as done.";
+        await LoadPlanAsync();
+    }
+}

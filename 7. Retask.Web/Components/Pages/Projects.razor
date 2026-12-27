@@ -1,0 +1,160 @@
+@page "/projects"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject ApiClient Api
+
+<PageTitle>Projects - Retask</PageTitle>
+
+<h1>Projects</h1>
+
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+
+@if (_message is not null)
+{
+    <div class="alert success">@_message</div>
+}
+
+<section class="card">
+    <h2>New project</h2>
+    <EditForm Model="_form" OnValidSubmit="CreateAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <label>
+            Name
+            <InputText @bind-Value="_form.Name" />
+        </label>
+        <label>
+            Description
+            <InputText @bind-Value="_form.Description" />
+        </label>
+        <button type="submit">Create project</button>
+    </EditForm>
+</section>
+
+<section class="card">
+    <h2>Your projects (@(_page?.TotalCount ?? 0))</h2>
+    @if (_page is null || _page.Items.Count == 0)
+    {
+        <p class="muted">No projects yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var project in _page.Items)
+                {
+                    <tr>
+                        <td>@project.Name</td>
+                        <td>@project.Description</td>
+                        <td class="actions">
+                            <button class="danger" @onclick="() => DeleteAsync(project.Id)">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="pagination">
+            <button @onclick="PreviousAsync" disabled="@(_pageNumber <= 1)">Previous</button>
+            <span>Page @_page.Page of @Math.Max(1, _page.TotalPages)</span>
+            <button @onclick="NextAsync" disabled="@(_pageNumber >= _page.TotalPages)">Next</button>
+        </div>
+    }
+</section>
+
+@code {
+    private const int PageSize = 10;
+
+    private CreateProjectForm _form = new();
+    private PagedResultDto<ProjectDto>? _page;
+    private int _pageNumber = 1;
+    private string? _error;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await Api.GetProjectsAsync(_pageNumber, PageSize);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _page = result.Value;
+    }
+
+    private async Task CreateAsync()
+    {
+        _error = null;
+        _message = null;
+
+        var result = await Api.CreateProjectAsync(_form);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _message = $"Project '{result.Value!.Name}' created.";
+        _form = new CreateProjectForm();
+        _pageNumber = 1;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        _error = null;
+        _message = null;
+
+        var result = await Api.DeleteProjectAsync(id);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _message = "Project deleted.";
+        if (_page is not null && _pageNumber > 1 && _page.Items.Count == 1)
+        {
+            _pageNumber--;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task PreviousAsync()
+    {
+        if (_pageNumber <= 1)
+        {
+            return;
+        }
+
+        _pageNumber--;
+        await LoadAsync();
+    }
+
+    private async Task NextAsync()
+    {
+        if (_page is null || _pageNumber >= _page.TotalPages)
+        {
+            return;
+        }
+
+        _pageNumber++;
+        await LoadAsync();
+    }
+}

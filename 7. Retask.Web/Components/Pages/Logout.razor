@@ -1,0 +1,26 @@
+@page "/logout"
+@inject BffAuthService Auth
+@inject NavigationManager Navigation
+@inject IHttpContextAccessor HttpContextAccessor
+
+<PageTitle>Sign out - Retask</PageTitle>
+
+<section class="card auth-card">
+    <h1>Sign out</h1>
+    <p>Do you want to close your session?</p>
+    <EditForm Model="FormModel" FormName="logout-form" OnValidSubmit="HandleLogoutAsync">
+        <button type="submit">Sign out</button>
+    </EditForm>
+</section>
+
+@code {
+    [SupplyParameterFromForm] private LogoutForm? Form { get; set; }
+
+    private LogoutForm FormModel => Form ??= new LogoutForm();
+
+    private async Task HandleLogoutAsync()
+    {
+        await Auth.SignOutAsync(HttpContextAccessor.HttpContext!);
+        Navigation.NavigateTo("/login", forceLoad: true);
+    }
+}

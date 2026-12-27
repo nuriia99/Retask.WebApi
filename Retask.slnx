@@ -24,7 +24,11 @@
     <Project Path="tests/Retask.Architecture.Tests/Retask.Architecture.Tests.csproj" />
     <Project Path="tests/Retask.Domain.Tests/Retask.Domain.Tests.csproj" />
     <Project Path="tests/Retask.Infrastructure.Tests/Retask.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Retask.Web.Tests/Retask.Web.Tests.csproj" />
     <Project Path="tests/Retask.XCutting.Tests/Retask.XCutting.Tests.csproj" />
     <Project Path="tests/Retask.Presentation.Tests/Retask.Presentation.Tests.csproj" />
+  </Folder>
+  <Folder Name="/7. Retask.Web/">
+    <Project Path="7. Retask.Web/Retask.Web.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,81 @@
+@page "/history"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject ApiClient Api
+
+<PageTitle>History - Retask</PageTitle>
+
+<h1>History</h1>
+
+<div class="toolbar">
+    <label>
+        Day (UTC)
+        <input type="date" @bind="_selectedDate" />
+    </label>
+    <button @onclick="LoadAsync">Load history</button>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert error">@_error</div>
+}
+
+@if (_items is not null)
+{
+    <section class="card">
+        <h2>Completions (@_items.Count)</h2>
+        @if (_items.Count == 0)
+        {
+            <p class="muted">No completions recorded for this day.</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in _items)
+                    {
+                        <tr>
+                            <td>@item.TaskTitle</td>
+                            <td>@item.CompletedAt.ToLocalTime().ToString("HH:mm")</td>
+                            <td>@(item.WasCompleted ? "Completed" : "Skipped")</td>
+                            <td>@item.Notes</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    private DateTime _selectedDate = DateTime.UtcNow.Date;
+    private List<DailyCompletionDto>? _items;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+
+        var result = await Api.GetHistoryAsync(DateOnly.FromDateTime(_selectedDate));
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _items = result.Value;
+    }
+}

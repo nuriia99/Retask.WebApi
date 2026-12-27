@@ -10,6 +10,7 @@ Given a set of tasks and the number of hours available, Retask sorts them by pri
 - Daily planning based on available minutes
 - Projects and tasks with per-user ownership (admins can access everything)
 - JWT authentication with refresh token rotation, logout and BCrypt password hashing
+- Blazor Web App frontend (BFF + cookie) with Today plan, Projects, Tasks, History and Account pages
 - Validation, `OperationResult` and `ProblemDetails` error responses
 - Health checks, CORS, rate limiting on auth endpoints, JSON logging and optional OpenTelemetry (OTLP)
 
@@ -25,7 +26,8 @@ Given a set of tasks and the number of hours available, Retask sorts them by pri
 | Domain | `3. Retask.Domain` | Entities, rules, repository contracts |
 | Infrastructure | `4. Retask.Infrastructure` | EF Core persistence, repositories, JWT token service, health check |
 | Cross-cutting | `5. Retask.XCutting` | `OperationResult`, `Error`/`Errors` |
-| Tests | `tests/` | One test project per layer plus `Retask.Architecture.Tests` |
+| Web frontend | `7. Retask.Web` | Blazor Web App (interactive server) acting as BFF with an HttpOnly cookie session; talks to the API over HTTP |
+| Tests | `tests/` | One test project per layer plus `Retask.Architecture.Tests` and `Retask.Web.Tests` |
 
 Dependencies: `Presentation → Application + Infrastructure`, `Infrastructure → Application + Domain`, `Application → Domain + XCutting`, `XCutting` isolated.
 
@@ -68,6 +70,15 @@ dotnet run --project "1. Retask.WebApi/Retask.WebApi.csproj" --launch-profile ht
 - OpenAPI document: `http://localhost:5294/openapi/v1.json`
 - Liveness (no dependencies): `GET /health/live`
 - Readiness (includes PostgreSQL check): `GET /health`
+
+For the Blazor frontend, start the API first and then run the web app in another terminal:
+
+```bash
+dotnet run --project "7. Retask.Web/Retask.Web.csproj" --launch-profile http
+```
+
+- Web UI: `http://localhost:5019` (redirects to `/login` until you sign in)
+- `7. Retask.Web` is a BFF: the browser only receives an HttpOnly session cookie; access/refresh tokens stay on the server (`BffTokenStore`) and the server calls the API configured in `WebApi:BaseUrl` (default `http://localhost:5294`).
 
 ## Docker
 
