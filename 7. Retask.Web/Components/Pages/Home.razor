@@ -5,14 +5,20 @@
 
 <PageTitle>Today - Retask</PageTitle>
 
+<p class="date">@DateTime.UtcNow.ToString("dddd, d MMMM", CultureInfo.InvariantCulture)</p>
 <h1>Today</h1>
 
-<div class="toolbar">
-    <label>
-        Minutes available
-        <input type="number" min="1" max="1440" @bind="_availableMinutes" />
-    </label>
-    <button @onclick="LoadPlanAsync" disabled="@_loading">Plan my day</button>
+<div class="planner">
+    <div class="field">
+        <label for="available-minutes">Time available</label>
+        <div class="stepper">
+            <button type="button" aria-label="Less minutes" @onclick="DecreaseMinutes">&minus;</button>
+            <input id="available-minutes" type="number" min="1" max="1440" @bind="_availableMinutes" />
+            <span class="unit">min</span>
+            <button type="button" aria-label="More minutes" @onclick="IncreaseMinutes">+</button>
+        </div>
+    </div>
+    <button class="primary" @onclick="LoadPlanAsync" disabled="@_loading">Plan my day</button>
 </div>
 
 @if (_error is not null)
@@ -27,35 +33,41 @@
 
 @if (_plan is not null)
 {
-    <section class="card">
-        <h2>Planned @_plan.TotalMinutesPlanned / @_plan.TotalMinutesAvailable minutes</h2>
-        @if (_plan.Tasks.Count == 0)
-        {
-            <p class="muted">No tasks planned. Add tasks or increase your available minutes.</p>
-        }
-        else
-        {
-            <ul class="task-list">
-                @foreach (var task in _plan.Tasks)
-                {
-                    <li class="task-item">
-                        <div>
-                            <strong>@task.Title</strong>
-                            <div class="muted">
-                                @task.ProjectName · @task.EstimatedMinutes min ·
-                                <span class="badge priority-@task.Priority.ToString().ToLowerInvariant()">@task.Priority</span>
-                            </div>
-                            @if (!string.IsNullOrWhiteSpace(task.Description))
-                            {
-                                <div>@task.Description</div>
-                            }
+    <div class="summary">
+        <span>Planned @_plan.TotalMinutesPlanned of @_plan.TotalMinutesAvailable minutes</span>
+        <div class="bar"><i style="width:@(ProgressPercent)%"></i></div>
+    </div>
+
+    @if (_plan.Tasks.Count == 0)
+    {
+        <p class="hint">No tasks planned. Add tasks or increase your available minutes.</p>
+    }
+    else
+    {
+        <ul class="tasks">
+            @foreach (var task in _plan.Tasks)
+            {
+                <li class="task">
+                    <div class="task-main">
+                        <div class="task-title">@task.Title</div>
+                        <div class="task-meta">
+                            <span>@task.ProjectName</span>
+                            <span>·</span>
+                            <span>@task.EstimatedMinutes min</span>
+                            <span>·</span>
+                            <span class="priority priority-@task.Priority.ToString().ToLowerInvariant()">@task.Priority</span>
                         </div>
-                        <button @onclick="() => CompleteAsync(task.Id)" disabled="@_loading">Done</button>
-                    </li>
-                }
-            </ul>
-        }
-    </section>
+                        @if (!string.IsNullOrWhiteSpace(task.Description))
+                        {
+                            <div class="task-desc">@task.Description</div>
+                        }
+                    </div>
+                    <button class="done" @onclick="() => CompleteAsync(task.Id)" disabled="@_loading">Done</button>
+                </li>
+            }
+        </ul>
+        <p class="hint">@_plan.Tasks.Count @(_plan.Tasks.Count == 1 ? "task" : "tasks") planned</p>
+    }
 }
 
 @code {
@@ -65,9 +77,32 @@
     private string? _message;
     private bool _loading;
 
+    private int ProgressPercent
+    {
+        get
+        {
+            if (_plan is null || _plan.TotalMinutesAvailable <= 0)
+            {
+                return 0;
+            }
+
+            return Math.Min(100, (int)Math.Round(100.0 * _plan.TotalMinutesPlanned / _plan.TotalMinutesAvailable));
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         await LoadPlanAsync();
+    }
+
+    private void DecreaseMinutes()
+    {
+        _availableMinutes = Math.Max(1, _availableMinutes - 5);
+    }
+
+    private void IncreaseMinutes()
+    {
+        _availableMinutes = Math.Min(1440, _availableMinutes + 5);
     }
 
     private async Task LoadPlanAsync()
