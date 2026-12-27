@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Retask.Application.DTOs.Requests.Auth;
 using Retask.Application.DTOs.Responses.Auth;
 using Retask.Application.Interfaces;
+using Retask.Extensions;
 using Retask.XCutting.HandleErrors;
 
 namespace Retask.WebApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting(RateLimitingExtensions.AuthPolicyName)]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;

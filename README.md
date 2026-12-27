@@ -4,9 +4,104 @@ A smart task management API that helps you decide what to work on today.
 
 Given a set of tasks and the number of hours available, Retask sorts them by priority and estimated duration, then suggests which tasks you should tackle today. Once a task is completed, it is marked as done and won't resurface until its waiting period has elapsed.
 
-## Key Features
+## Features
 
-- Task list with priority and estimated duration
-- Daily planning based on available hours
-- Automatic task scheduling ordered by priority and time
-- Completed tasks are hidden until their waiting period expires
+- Task list with priority, estimated duration and recurrence
+- Daily planning based on available minutes
+- Projects and tasks with per-user ownership (admins can access everything)
+- JWT authentication with BCrypt password hashing
+- Validation, `OperationResult` and `ProblemDetails` error responses
+- Health checks, CORS, rate limiting on auth endpoints, JSON logging and optional OpenTelemetry (OTLP)
+
+## Stack and architecture
+
+- .NET 10 / C# 14, ASP.NET Core MVC controllers, EF Core + Npgsql (PostgreSQL), Scalar/OpenAPI
+- xUnit + FluentAssertions 7
+
+| Layer | Project | Responsibility |
+|---|---|---|
+| Presentation | `1. Retask.WebApi` | Controllers, filters, auth/JWT wiring, health, CORS, rate limiting, telemetry |
+| Application | `2. Retask.Application` | Use cases, DTOs, validation, ports (`Interfaces`) |
+| Domain | `3. Retask.Domain` | Entities, rules, repository contracts |
+| Infrastructure | `4. Retask.Infrastructure` | EF Core persistence, repositories, JWT token service, health check |
+| Cross-cutting | `5. Retask.XCutting` | `OperationResult`, `Error`/`Errors` |
+| Tests | `tests/` | One test project per layer plus `Retask.Architecture.Tests` |
+
+Dependencies: `Presentation → Application + Infrastructure`, `Infrastructure → Application + Domain`, `Application → Domain + XCutting`, `XCutting` isolated.
+
+## Requirements
+
+- .NET SDK `10.0.404` (pinned in `global.json`, roll forward within .NET 10)
+- PostgreSQL database (e.g. Neon)
+- `dotnet-ef` tool only for migrations: `dotnet tool install --global dotnet-ef --version 10.*`
+
+## Local configuration
+
+Secrets are never stored in `appsettings*.json`. Use user-secrets for the current user in Development:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=retask;Username=retask;Password=YOUR_PASSWORD" --project "1. Retask.WebApi/Retask.WebApi.csproj"
+dotnet user-secrets set "Jwt:Key" "YOUR_RANDOM_KEY_AT_LEAST_32_CHARS" --project "1. Retask.WebApi/Retask.WebApi.csproj"
+```
+
+`1. Retask.WebApi/appsettings.Development.json` is gitignored and only contains logging configuration.
+
+Non-secret settings live in `1. Retask.WebApi/appsettings.json`:
+
+| Section | Keys | Notes |
+|---|---|---|
+| `ConnectionStrings` | `DefaultConnection` | Placeholder only; override with user-secrets, environment variable `ConnectionStrings__DefaultConnection` or a vault |
+| `Jwt` | `Key`, `Issuer`, `Audience`, `ExpiresDays` | `Key` must be at least 32 characters; values are validated at startup |
+| `Cors` | `AllowedOrigins` | Array of allowed origins; empty disallows cross-origin browser calls |
+| `RateLimiting` | `AuthPermitLimit`, `AuthWindowSeconds` | Per-IP fixed window for `/api/auth/*` (default 10 requests per 60s) |
+| `OpenTelemetry` | `ServiceName`, `OtlpEndpoint` | Traces and metrics are always collected; OTLP export is enabled only when `OtlpEndpoint` is set |
+| `Logging` | `LogLevel`, `Console:FormatterName` | Console logs are JSON (`json`) |
+
+## Run
+
+```bash
+dotnet restore Retask.slnx
+dotnet run --project "1. Retask.WebApi/Retask.WebApi.csproj" --launch-profile http
+```
+
+- Scalar UI: `http://localhost:5294/scalar/v1`
+- OpenAPI document: `http://localhost:5294/openapi/v1.json`
+- Liveness (no dependencies): `GET /health/live`
+- Readiness (includes PostgreSQL check): `GET /health`
+
+## API and errors
+
+- Auth: `POST /api/auth/register`, `POST /api/auth/login` (rate limited)
+- Projects: `GET/POST /api/projects`, `GET/PUT/DELETE /api/projects/{id}`
+- Tasks: `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, `GET /api/tasks/project/{projectId}`
+- Plan: `POST /api/plan`, `POST /api/plan/complete`
+
+All endpoints except auth and health require a Bearer JWT. Request DTOs are validated with DataAnnotations (automatic `400`). Expected errors are returned as `application/problem+json` with `status`, `title`, `detail`, `instance` and a `code` extension (e.g. `project.not_found`, `common.forbidden`, `auth.invalid_credentials`).
+
+## Database migrations
+
+Migrations live in `4. Retask.Infrastructure/Migrations`. Create a new migration:
+
+```bash
+dotnet ef migrations add MigrationName \
+  --project "4. Retask.Infrastructure/Retask.Infrastructure.csproj" \
+  --startup-project "1. Retask.WebApi/Retask.WebApi.csproj"
+```
+
+Apply migrations (uses the connection string from configuration/user-secrets):
+
+```bash
+bash scripts/apply-migrations.sh
+```
+
+## Tests and quality
+
+```bash
+dotnet build Retask.slnx --configuration Release
+dotnet test Retask.slnx
+dotnet format Retask.slnx --verify-no-changes
+bash scripts/check-sensitive.sh
+bash scripts/check-backdoors.sh
+```
+
+CI runs `.github/workflows/ci.yml` (`build-test`) and `.github/workflows/pr-security.yml` (`pr-security`) on every pull request; both are required checks on `main`.
