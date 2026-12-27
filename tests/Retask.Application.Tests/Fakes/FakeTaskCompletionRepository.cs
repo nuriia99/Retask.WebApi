@@ -20,18 +20,4 @@ internal sealed class FakeTaskCompletionRepository : ITaskCompletionRepository
         _completions.Add(completion);
         return Task.FromResult(completion);
     }
-
-    public Task<List<TaskCompletion>> GetByTaskItemIdAsync(int taskItemId, CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(
-            _completions
-                .Where(c => c.TaskItemId == taskItemId)
-                .OrderByDescending(c => c.CompletedAt)
-                .ToList());
-    }
-
-    public Task<List<TaskCompletion>> GetByDateAsync(DateTime date, CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(_completions.Where(c => c.CompletedAt.Date == date.Date).ToList());
-    }
 }

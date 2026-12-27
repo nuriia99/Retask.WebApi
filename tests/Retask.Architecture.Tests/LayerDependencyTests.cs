@@ -64,6 +64,7 @@ public class LayerDependencyTests
         PackageReferences(project).Should().NotContain("Microsoft.AspNetCore.Http.Abstractions");
         PackageReferences(project).Should().NotContain("System.IdentityModel.Tokens.Jwt");
         PackageReferences(project).Should().NotContain("Microsoft.IdentityModel.Tokens");
+        PackageReferences(project).Should().NotContain("BCrypt.Net-Next");
     }
 
     [Fact]

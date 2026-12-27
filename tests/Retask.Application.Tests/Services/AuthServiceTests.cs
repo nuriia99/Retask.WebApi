@@ -14,11 +14,12 @@ public class AuthServiceTests
 
     private readonly FakeUserRepository _users = new();
     private readonly FakeTokenService _tokenService = new();
+    private readonly FakePasswordHasher _passwordHasher = new();
     private readonly AuthService _sut;
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_users, _tokenService);
+        _sut = new AuthService(_users, _tokenService, _passwordHasher);
     }
 
     [Fact]
@@ -57,7 +58,7 @@ public class AuthServiceTests
 
         var created = _users.Users.Should().ContainSingle().Subject;
         created.PasswordHash.Should().NotBe(ValidSecret);
-        BCrypt.Net.BCrypt.Verify(ValidSecret, created.PasswordHash).Should().BeTrue();
+        _passwordHasher.Verify(ValidSecret, created.PasswordHash).Should().BeTrue();
         _tokenService.GeneratedFor.Should().ContainSingle().Which.Should().BeSameAs(created);
     }
 
@@ -82,7 +83,7 @@ public class AuthServiceTests
         {
             Email = "demo@example.com",
             Username = "demo",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(ValidSecret)
+            PasswordHash = _passwordHasher.Hash(ValidSecret)
         });
 
         var result = await _sut.LoginAsync(new LoginRequest
@@ -102,7 +103,7 @@ public class AuthServiceTests
         {
             Email = "demo@example.com",
             Username = "demo",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(ValidSecret)
+            PasswordHash = _passwordHasher.Hash(ValidSecret)
         });
 
         var result = await _sut.LoginAsync(new LoginRequest
@@ -126,6 +127,19 @@ public class AuthServiceTests
         {
             GeneratedFor.Add(user);
             return $"token-for-{user.Username}";
+        }
+    }
+
+    private sealed class FakePasswordHasher : IPasswordHasher
+    {
+        public string Hash(string password)
+        {
+            return $"hashed:{password}";
+        }
+
+        public bool Verify(string password, string hash)
+        {
+            return hash == $"hashed:{password}";
         }
     }
 }

@@ -69,6 +69,15 @@ dotnet run --project "1. Retask.WebApi/Retask.WebApi.csproj" --launch-profile ht
 - Liveness (no dependencies): `GET /health/live`
 - Readiness (includes PostgreSQL check): `GET /health`
 
+## Docker
+
+```bash
+docker build --file "1. Retask.WebApi/Dockerfile" --tag retask-webapi .
+docker run --rm -p 8080:8080 -e "ConnectionStrings__DefaultConnection=YOUR_CONNECTION_STRING" -e "Jwt__Key=YOUR_RANDOM_KEY_AT_LEAST_32_CHARS" retask-webapi
+```
+
+The image is built and verified in CI by the `docker-build` job.
+
 ## API and errors
 
 - Auth: `POST /api/auth/register`, `POST /api/auth/login` (rate limited)
@@ -104,4 +113,4 @@ bash scripts/check-sensitive.sh
 bash scripts/check-backdoors.sh
 ```
 
-CI runs `.github/workflows/ci.yml` (`build-test`) and `.github/workflows/pr-security.yml` (`pr-security`) on every pull request; both are required checks on `main`.
+CI runs `.github/workflows/ci.yml` (`build-test` and `docker-build`) and `.github/workflows/pr-security.yml` (`pr-security`) on every pull request; all are required checks on `main`.

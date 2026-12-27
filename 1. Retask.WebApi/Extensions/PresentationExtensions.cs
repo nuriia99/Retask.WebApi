@@ -8,6 +8,7 @@ public static class PresentationExtensions
     public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
+        services.AddProblemDetails();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddPresentationControllers();
         services.AddCorsConfiguration(configuration);
@@ -22,6 +23,7 @@ public static class PresentationExtensions
 
     public static WebApplication MapPresentation(this WebApplication app)
     {
+        app.UseExceptionHandler();
         app.UseHttpsRedirection();
         app.UseCorsConfiguration();
         app.UseRateLimiterConfiguration();
