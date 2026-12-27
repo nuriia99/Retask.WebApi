@@ -1,0 +1,46 @@
+using Retask.Domain.Entities;
+using Retask.Domain.Repositories;
+
+namespace Retask.Application.Tests.Fakes;
+
+internal sealed class FakeUserRepository : IUserRepository
+{
+    private readonly List<User> _users = [];
+    private int _nextId = 1;
+
+    public IReadOnlyList<User> Users => _users;
+
+    public void Seed(params User[] users)
+    {
+        foreach (var user in users)
+        {
+            if (user.Id == 0)
+            {
+                user.Id = _nextId++;
+            }
+
+            _users.Add(user);
+        }
+    }
+
+    public Task<User?> GetByEmailAsync(string email)
+    {
+        return Task.FromResult(_users.FirstOrDefault(u => u.Email == email));
+    }
+
+    public Task<User?> GetByIdAsync(int id)
+    {
+        return Task.FromResult(_users.FirstOrDefault(u => u.Id == id));
+    }
+
+    public Task<User> AddAsync(User user)
+    {
+        if (user.Id == 0)
+        {
+            user.Id = _nextId++;
+        }
+
+        _users.Add(user);
+        return Task.FromResult(user);
+    }
+}

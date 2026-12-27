@@ -4,6 +4,7 @@ using Retask.Application.Interfaces;
 using Retask.Application.Mappers;
 using Retask.Domain.Entities;
 using Retask.Domain.Repositories;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.Application.Services;
 
@@ -24,15 +25,23 @@ public class ProjectService : IProjectService
         return projects.Select(p => p.ToDto()).ToList();
     }
 
-    public async Task<ProjectDto?> GetByIdAsync(int id)
+    public async Task<OperationResult<ProjectDto>> GetByIdAsync(int id)
     {
         var project = await _projectRepository.GetByIdAsync(id);
-        if (project is null) return null;
-        if (!IsOwnerOrAdmin(project.CreatedByUserId)) return null;
-        return project.ToDto();
+        if (project is null)
+        {
+            return OperationResult<ProjectDto>.Failure(Errors.ProjectNotFound);
+        }
+
+        if (!IsOwnerOrAdmin(project.CreatedByUserId))
+        {
+            return OperationResult<ProjectDto>.Failure(Errors.Forbidden);
+        }
+
+        return OperationResult<ProjectDto>.Success(project.ToDto());
     }
 
-    public async Task<ProjectDto> CreateAsync(CreateProjectRequest request)
+    public async Task<OperationResult<ProjectDto>> CreateAsync(CreateProjectRequest request)
     {
         var project = new Project
         {
@@ -41,29 +50,43 @@ public class ProjectService : IProjectService
             CreatedByUserId = _currentUser.UserId!.Value
         };
         var created = await _projectRepository.AddAsync(project);
-        return created.ToDto();
+        return OperationResult<ProjectDto>.Success(created.ToDto());
     }
 
-    public async Task<bool> UpdateAsync(int id, UpdateProjectRequest request)
+    public async Task<OperationResult> UpdateAsync(int id, UpdateProjectRequest request)
     {
         var project = await _projectRepository.GetByIdAsync(id);
-        if (project is null) return false;
-        if (!IsOwnerOrAdmin(project.CreatedByUserId)) return false;
+        if (project is null)
+        {
+            return OperationResult.Failure(Errors.ProjectNotFound);
+        }
+
+        if (!IsOwnerOrAdmin(project.CreatedByUserId))
+        {
+            return OperationResult.Failure(Errors.Forbidden);
+        }
 
         project.Name = request.Name;
         project.Description = request.Description;
         await _projectRepository.UpdateAsync(project);
-        return true;
+        return OperationResult.Success();
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<OperationResult> DeleteAsync(int id)
     {
         var project = await _projectRepository.GetByIdAsync(id);
-        if (project is null) return false;
-        if (!IsOwnerOrAdmin(project.CreatedByUserId)) return false;
+        if (project is null)
+        {
+            return OperationResult.Failure(Errors.ProjectNotFound);
+        }
+
+        if (!IsOwnerOrAdmin(project.CreatedByUserId))
+        {
+            return OperationResult.Failure(Errors.Forbidden);
+        }
 
         await _projectRepository.DeleteAsync(id);
-        return true;
+        return OperationResult.Success();
     }
 
     private bool IsOwnerOrAdmin(int createdByUserId)

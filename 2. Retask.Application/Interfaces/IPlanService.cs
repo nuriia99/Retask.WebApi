@@ -1,10 +1,12 @@
 using Retask.Application.DTOs.Requests.Plan;
 using Retask.Application.DTOs.Responses.Plan;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.Application.Interfaces;
 
 public interface IPlanService
 {
     Task<PlanResponse> GetDailyPlanAsync(int availableMinutes);
-    Task<bool> MarkCompletionAsync(MarkCompletionRequest request);
+
+    Task<OperationResult> MarkCompletionAsync(MarkCompletionRequest request);
 }

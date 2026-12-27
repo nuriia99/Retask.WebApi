@@ -1,11 +1,19 @@
-using System.Net;
+namespace Retask.XCutting.HandleErrors;
 
-namespace Retask.XCutting.HandleErrors
+public static class Errors
 {
-    public static class Errors
-    {
-        public static readonly Error MailNotFoundError = new(
-            HttpStatusCode.NotFound, "Not found a user with that email.");
-    }
+    public static readonly Error InvalidCredentials = new(
+        ErrorType.Unauthorized, "auth.invalid_credentials", "Invalid email or password.");
 
+    public static readonly Error EmailAlreadyExists = new(
+        ErrorType.Conflict, "auth.email_already_exists", "A user with that email already exists.");
+
+    public static readonly Error Forbidden = new(
+        ErrorType.Forbidden, "common.forbidden", "You do not have permission to access this resource.");
+
+    public static readonly Error ProjectNotFound = new(
+        ErrorType.NotFound, "project.not_found", "Project was not found.");
+
+    public static readonly Error TaskNotFound = new(
+        ErrorType.NotFound, "task.not_found", "Task was not found.");
 }

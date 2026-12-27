@@ -1,16 +1,15 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-
 using Retask.Application.DTOs.Requests.Auth;
 using Retask.Application.DTOs.Responses.Auth;
 using Retask.Application.Interfaces;
 using Retask.Domain.Constants;
 using Retask.Domain.Entities;
 using Retask.Domain.Repositories;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.Application.Services;
 
@@ -25,10 +24,13 @@ public class AuthService : IAuthService
         _configuration = configuration;
     }
 
-    public async Task<AuthResponse?> RegisterAsync(RegisterRequest request)
+    public async Task<OperationResult<AuthResponse>> RegisterAsync(RegisterRequest request)
     {
         var existing = await _userRepository.GetByEmailAsync(request.Email);
-        if (existing is not null) return null;
+        if (existing is not null)
+        {
+            return OperationResult<AuthResponse>.Failure(Errors.EmailAlreadyExists);
+        }
 
         var user = new User
         {
@@ -40,17 +42,21 @@ public class AuthService : IAuthService
         var created = await _userRepository.AddAsync(user);
         var token = GenerateToken(created);
 
-        return new AuthResponse(created.Id, created.Username, created.Email, token);
+        return OperationResult<AuthResponse>.Success(
+            new AuthResponse(created.Id, created.Username, created.Email, token));
     }
 
-    public async Task<AuthResponse?> LoginAsync(LoginRequest request)
+    public async Task<OperationResult<AuthResponse>> LoginAsync(LoginRequest request)
     {
         var user = await _userRepository.GetByEmailAsync(request.Email);
         if (user is null || !VerifyPassword(request.Password, user.PasswordHash))
-            return null;
+        {
+            return OperationResult<AuthResponse>.Failure(Errors.InvalidCredentials);
+        }
 
         var token = GenerateToken(user);
-        return new AuthResponse(user.Id, user.Username, user.Email, token);
+        return OperationResult<AuthResponse>.Success(
+            new AuthResponse(user.Id, user.Username, user.Email, token));
     }
 
     private string GenerateToken(User user)

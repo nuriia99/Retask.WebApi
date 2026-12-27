@@ -1,35 +1,43 @@
-namespace Retask.XCutting.HandleErrors
+namespace Retask.XCutting.HandleErrors;
+
+public class OperationResult
 {
-    public class OperationResult<T>
+    protected OperationResult(Error? error)
     {
-        public OperationResult()
-        {
-            Errors = [];
-        }
-
-        public OperationResult(T value)
-        {
-            Result = value;
-            Errors = [];
-        }
-
-        public OperationResult(List<Error> errors)
-        {
-            Errors = errors;
-        }
-
-        public OperationResult(Error error)
-        {
-            Errors = [error];
-        }
-
-        public T? Result { get; private set; }
-
-        public List<Error>? Errors { get; private set; }
-
-        public bool HasErrors() => Errors != null && Errors.Count != 0;
-        public OperationResult<T> AddErrors(List<Error> errors) => new(errors);
-        public OperationResult<T> AddError(Error error) => new(error);
-        public OperationResult<T> AddResult(T result) => new(result);
+        Error = error;
     }
+
+    public Error? Error { get; }
+
+    public bool IsSuccess => Error is null;
+
+    public bool IsFailure => !IsSuccess;
+
+    public virtual bool HasValue => false;
+
+    public virtual object? UntypedValue => null;
+
+    public static OperationResult Success() => new(null);
+
+    public static OperationResult Failure(Error error) => new(error);
+}
+
+public sealed class OperationResult<T> : OperationResult
+{
+    private readonly T? _value;
+
+    private OperationResult(T? value, Error? error) : base(error)
+    {
+        _value = value;
+    }
+
+    public T? Value => _value;
+
+    public override bool HasValue => IsSuccess;
+
+    public override object? UntypedValue => _value;
+
+    public static OperationResult<T> Success(T value) => new(value, null);
+
+    public static new OperationResult<T> Failure(Error error) => new(default, error);
 }

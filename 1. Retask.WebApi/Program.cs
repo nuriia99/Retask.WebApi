@@ -9,7 +9,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorizationPolicies();
 
-builder.Services.AddControllers();
+builder.Services.AddPresentationControllers();
 builder.Services.AddOpenApiDocumentation();
 
 var app = builder.Build();

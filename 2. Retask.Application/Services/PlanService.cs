@@ -5,6 +5,7 @@ using Retask.Application.Interfaces;
 using Retask.Application.Mappers;
 using Retask.Domain.Entities;
 using Retask.Domain.Repositories;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.Application.Services;
 
@@ -33,7 +34,7 @@ public class PlanService : IPlanService
             .ToList();
 
         var planned = new List<PlannedTaskDto>();
-        int remaining = availableMinutes;
+        var remaining = availableMinutes;
 
         foreach (var task in sorted)
         {
@@ -44,17 +45,23 @@ public class PlanService : IPlanService
             }
         }
 
-        int totalPlanned = availableMinutes - remaining;
+        var totalPlanned = availableMinutes - remaining;
 
         return new PlanResponse(availableMinutes, totalPlanned, planned);
     }
 
-    public async Task<bool> MarkCompletionAsync(MarkCompletionRequest request)
+    public async Task<OperationResult> MarkCompletionAsync(MarkCompletionRequest request)
     {
-        var userId = _currentUser.UserId!.Value;
         var task = await _taskRepository.GetByIdAsync(request.TaskItemId);
-        if (task is null) return false;
-        if (!IsOwnerOrAdmin(task.CreatedByUserId)) return false;
+        if (task is null)
+        {
+            return OperationResult.Failure(Errors.TaskNotFound);
+        }
+
+        if (!IsOwnerOrAdmin(task.CreatedByUserId))
+        {
+            return OperationResult.Failure(Errors.Forbidden);
+        }
 
         var completion = new TaskCompletion
         {
@@ -72,7 +79,7 @@ public class PlanService : IPlanService
             await _taskRepository.UpdateAsync(task);
         }
 
-        return true;
+        return OperationResult.Success();
     }
 
     private bool IsOwnerOrAdmin(int createdByUserId)

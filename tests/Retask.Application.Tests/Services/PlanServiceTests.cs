@@ -3,6 +3,7 @@ using Retask.Application.Services;
 using Retask.Application.Tests.Fakes;
 using Retask.Domain.Entities;
 using Retask.Domain.Enums;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.Application.Tests.Services;
 
@@ -108,23 +109,25 @@ public class PlanServiceTests
     }
 
     [Fact]
-    public async Task MarkCompletionAsync_WhenTaskDoesNotExist_ReturnsFalse()
+    public async Task MarkCompletionAsync_WhenTaskDoesNotExist_ReturnsNotFound()
     {
-        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest(99, true, null));
+        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest { TaskItemId = 99, WasCompleted = true });
 
-        result.Should().BeFalse();
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.TaskNotFound);
         _completions.Completions.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task MarkCompletionAsync_WhenTaskBelongsToAnotherUser_ReturnsFalse()
+    public async Task MarkCompletionAsync_WhenTaskBelongsToAnotherUser_ReturnsForbidden()
     {
         _currentUser.UserId = 2;
         _tasks.Seed(CreateTask(1, Priority.High, 10, ownerId: OwnerId));
 
-        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest(1, true, null));
+        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest { TaskItemId = 1, WasCompleted = true });
 
-        result.Should().BeFalse();
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(Errors.Forbidden);
         _completions.Completions.Should().BeEmpty();
         _tasks.UpdatedTasks.Should().BeEmpty();
     }
@@ -136,9 +139,9 @@ public class PlanServiceTests
         _currentUser.IsAdmin = true;
         _tasks.Seed(CreateTask(1, Priority.High, 10, ownerId: OwnerId));
 
-        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest(1, true, "Approved"));
+        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest { TaskItemId = 1, WasCompleted = true, Notes = "Approved" });
 
-        result.Should().BeTrue();
+        result.IsSuccess.Should().BeTrue();
         _completions.Completions.Should().ContainSingle();
         _tasks.UpdatedTasks.Should().ContainSingle();
     }
@@ -150,9 +153,9 @@ public class PlanServiceTests
         _tasks.Seed(task);
         var before = DateTime.UtcNow.AddSeconds(-1);
 
-        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest(1, true, "All done"));
+        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest { TaskItemId = 1, WasCompleted = true, Notes = "All done" });
 
-        result.Should().BeTrue();
+        result.IsSuccess.Should().BeTrue();
         task.LastCompletedDate.Should().NotBeNull();
         task.LastCompletedDate!.Value.Should().BeOnOrAfter(before);
         _tasks.UpdatedTasks.Should().ContainSingle().Which.Should().BeSameAs(task);
@@ -171,9 +174,9 @@ public class PlanServiceTests
         var task = CreateTask(1, Priority.High, 10, ownerId: OwnerId, lastCompletedDate: previousCompletion);
         _tasks.Seed(task);
 
-        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest(1, false, "Blocked"));
+        var result = await _sut.MarkCompletionAsync(new MarkCompletionRequest { TaskItemId = 1, WasCompleted = false, Notes = "Blocked" });
 
-        result.Should().BeTrue();
+        result.IsSuccess.Should().BeTrue();
         task.LastCompletedDate.Should().Be(previousCompletion);
         _tasks.UpdatedTasks.Should().BeEmpty();
 

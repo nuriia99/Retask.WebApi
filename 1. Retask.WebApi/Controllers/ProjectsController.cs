@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 using Retask.Application.DTOs.Requests.Project;
 using Retask.Application.DTOs.Responses.Project;
 using Retask.Application.Interfaces;
+using Retask.XCutting.HandleErrors;
 
 namespace Retask.WebApi.Controllers;
 
@@ -20,34 +20,32 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<ProjectDto>>> GetAll()
+    public Task<List<ProjectDto>> GetAll()
     {
-        return Ok(await _projectService.GetAllAsync());
+        return _projectService.GetAllAsync();
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<ProjectDto>> GetById(int id)
+    public Task<OperationResult<ProjectDto>> GetById(int id)
     {
-        var project = await _projectService.GetByIdAsync(id);
-        return project is null ? NotFound() : Ok(project);
+        return _projectService.GetByIdAsync(id);
     }
 
     [HttpPost]
-    public async Task<ActionResult<ProjectDto>> Create([FromBody] CreateProjectRequest request)
+    public Task<OperationResult<ProjectDto>> Create([FromBody] CreateProjectRequest request)
     {
-        var project = await _projectService.CreateAsync(request);
-        return CreatedAtAction(nameof(GetById), new { id = project.Id }, project);
+        return _projectService.CreateAsync(request);
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdateProjectRequest request)
+    public Task<OperationResult> Update(int id, [FromBody] UpdateProjectRequest request)
     {
-        return await _projectService.UpdateAsync(id, request) ? NoContent() : NotFound();
+        return _projectService.UpdateAsync(id, request);
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
+    public Task<OperationResult> Delete(int id)
     {
-        return await _projectService.DeleteAsync(id) ? NoContent() : NotFound();
+        return _projectService.DeleteAsync(id);
     }
 }
