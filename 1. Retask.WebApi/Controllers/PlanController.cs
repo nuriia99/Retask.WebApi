@@ -30,4 +30,10 @@ public class PlanController : ControllerBase
     {
         return _planService.MarkCompletionAsync(request, cancellationToken);
     }
+
+    [HttpGet("history")]
+    public Task<OperationResult<List<DailyCompletionDto>>> GetHistory([FromQuery] DateTime? date, CancellationToken cancellationToken)
+    {
+        return _planService.GetHistoryAsync(date, cancellationToken);
+    }
 }

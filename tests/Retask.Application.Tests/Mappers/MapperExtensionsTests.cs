@@ -1,3 +1,4 @@
+using Retask.Application.DTOs.Responses.Plan;
 using Retask.Application.DTOs.Responses.Project;
 using Retask.Application.DTOs.Responses.Task;
 using Retask.Application.Mappers;
@@ -105,6 +106,25 @@ public class MapperExtensionsTests
         var dto = completion.ToDto();
 
         dto.Should().Be(new TaskCompletionDto(8, 4, completedAt, true, "Done"));
+    }
+
+    [Fact]
+    public void ToDailyCompletionDto_MapsTaskTitleAndFields()
+    {
+        var completedAt = new DateTime(2026, 12, 27, 9, 30, 0, DateTimeKind.Utc);
+        var completion = new TaskCompletion
+        {
+            Id = 3,
+            TaskItemId = 5,
+            TaskItem = new TaskItem { Id = 5, Title = "Plan the day" },
+            CompletedAt = completedAt,
+            WasCompleted = true,
+            Notes = "Notes"
+        };
+
+        var dto = completion.ToDailyCompletionDto();
+
+        dto.Should().Be(new DailyCompletionDto(3, 5, "Plan the day", completedAt, true, "Notes"));
     }
 
     [Fact]

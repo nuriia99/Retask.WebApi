@@ -87,4 +87,9 @@ Content-Type: application/json
 
 ###
 
+GET {{Retask_HostAddress}}/api/plan/history?date=2026-12-27
+Authorization: Bearer {{token}}
+
+###
+
 GET {{Retask_HostAddress}}/health

@@ -30,4 +30,20 @@ public class TaskCompletionRepository : ITaskCompletionRepository
             .ThenByDescending(c => c.Id)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<List<TaskCompletion>> GetByDateAsync(DateTime date, int userId, CancellationToken cancellationToken = default)
+    {
+        var startOfDay = DateTime.SpecifyKind(date.Date, DateTimeKind.Utc);
+        var endOfDay = startOfDay.AddDays(1);
+
+        return await _context.TaskCompletions
+            .AsNoTracking()
+            .Include(c => c.TaskItem)
+            .Where(c => c.TaskItem.CreatedByUserId == userId
+                && c.CompletedAt >= startOfDay
+                && c.CompletedAt < endOfDay)
+            .OrderByDescending(c => c.CompletedAt)
+            .ThenByDescending(c => c.Id)
+            .ToListAsync(cancellationToken);
+    }
 }

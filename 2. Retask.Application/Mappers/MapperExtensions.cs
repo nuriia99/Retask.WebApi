@@ -1,3 +1,4 @@
+using Retask.Application.DTOs.Responses.Plan;
 using Retask.Application.DTOs.Responses.Project;
 using Retask.Application.DTOs.Responses.Task;
 using Retask.Domain.Entities;
@@ -37,6 +38,17 @@ public static class MapperExtensions
         return new TaskCompletionDto(
             completion.Id,
             completion.TaskItemId,
+            completion.CompletedAt,
+            completion.WasCompleted,
+            completion.Notes);
+    }
+
+    public static DailyCompletionDto ToDailyCompletionDto(this TaskCompletion completion)
+    {
+        return new DailyCompletionDto(
+            completion.Id,
+            completion.TaskItemId,
+            completion.TaskItem?.Title ?? string.Empty,
             completion.CompletedAt,
             completion.WasCompleted,
             completion.Notes);
