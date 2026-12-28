@@ -151,6 +151,7 @@ jobs:
           curl --fail --retry 12 --retry-delay 5 --max-time 30 "https://$API_FQDN/health/live" > /dev/null
           curl --fail --retry 12 --retry-delay 5 --max-time 30 "https://$API_FQDN/health" > /dev/null
           curl --fail --retry 12 --retry-delay 5 --max-time 30 "https://$WEB_FQDN/login" > /dev/null
+          curl --fail --retry 12 --retry-delay 5 --max-time 30 "https://$WEB_FQDN/_framework/blazor.web.js" > /dev/null
 
           echo "### Deployment" >> "$GITHUB_STEP_SUMMARY"
           echo "- API: https://$API_FQDN/health/live" >> "$GITHUB_STEP_SUMMARY"

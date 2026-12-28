@@ -53,3 +53,10 @@ jobs:
 
       - name: Build Web image
         run: docker build --file "7. Retask.Web/Dockerfile" --tag retask-web:ci .
+
+      - name: Verify Web image serves Blazor assets
+        run: |
+          docker run --detach --name retask-web-check --publish 8080:8080 --env ASPNETCORE_ENVIRONMENT=Production --env WebApi__BaseUrl=http://localhost:5294 retask-web:ci
+          curl --fail --retry 15 --retry-delay 2 --max-time 10 http://localhost:8080/_framework/blazor.web.js > /dev/null
+          curl --fail --retry 15 --retry-delay 2 --max-time 10 http://localhost:8080/login > /dev/null
+          docker rm --force retask-web-check
