@@ -136,6 +136,47 @@ public class ApiClientTests
     }
 
     [Fact]
+    public async Task UpdateProjectAsync_SendsPutRequest()
+    {
+        var handler = new StubHttpMessageHandler(new HttpResponseMessage(HttpStatusCode.NoContent));
+        var (client, _) = ApiClientFactory.Create(handler, _tokenStore);
+
+        var result = await client.UpdateProjectAsync(5, new CreateProjectForm
+        {
+            Name = "Renamed",
+            Description = "New description"
+        });
+
+        result.IsSuccess.Should().BeTrue();
+        handler.Methods.Should().Equal("PUT");
+        handler.Uris.Should().Equal("http://localhost/api/projects/5");
+        handler.Bodies[0].Should().Contain("\"name\":\"Renamed\"").And.Contain("\"description\":\"New description\"");
+    }
+
+    [Fact]
+    public async Task UpdateTaskAsync_SendsPutRequestWithActiveFlag()
+    {
+        var handler = new StubHttpMessageHandler(new HttpResponseMessage(HttpStatusCode.NoContent));
+        var (client, _) = ApiClientFactory.Create(handler, _tokenStore);
+
+        var result = await client.UpdateTaskAsync(7, new UpdateTaskForm
+        {
+            Title = "Updated",
+            Description = "Desc",
+            EstimatedMinutes = 25,
+            RecurrenceDays = 3,
+            Priority = Priority.High,
+            ProjectId = 2,
+            IsActive = false
+        });
+
+        result.IsSuccess.Should().BeTrue();
+        handler.Methods.Should().Equal("PUT");
+        handler.Uris.Should().Equal("http://localhost/api/tasks/7");
+        handler.Bodies[0].Should().Contain("\"title\":\"Updated\"").And.Contain("\"isActive\":false");
+    }
+
+    [Fact]
     public async Task GetHistoryAsync_WithDate_FormatsQueryString()
     {
         var handler = new StubHttpMessageHandler(JsonResponse(new List<DailyCompletionDto>()));

@@ -54,6 +54,11 @@ public sealed class ApiClient
         return SendAuthorizedAsync<ProjectDto>(HttpMethod.Post, "api/projects", form, cancellationToken);
     }
 
+    public Task<ApiResult<bool>> UpdateProjectAsync(int id, CreateProjectForm form, CancellationToken cancellationToken = default)
+    {
+        return SendAuthorizedNoContentAsync(HttpMethod.Put, $"api/projects/{id}", form, cancellationToken);
+    }
+
     public Task<ApiResult<bool>> DeleteProjectAsync(int id, CancellationToken cancellationToken = default)
     {
         return SendAuthorizedNoContentAsync(HttpMethod.Delete, $"api/projects/{id}", null, cancellationToken);
@@ -71,6 +76,11 @@ public sealed class ApiClient
     public Task<ApiResult<TaskDto>> CreateTaskAsync(CreateTaskForm form, CancellationToken cancellationToken = default)
     {
         return SendAuthorizedAsync<TaskDto>(HttpMethod.Post, "api/tasks", form, cancellationToken);
+    }
+
+    public Task<ApiResult<bool>> UpdateTaskAsync(int id, UpdateTaskForm form, CancellationToken cancellationToken = default)
+    {
+        return SendAuthorizedNoContentAsync(HttpMethod.Put, $"api/tasks/{id}", form, cancellationToken);
     }
 
     public Task<ApiResult<bool>> DeleteTaskAsync(int id, CancellationToken cancellationToken = default)

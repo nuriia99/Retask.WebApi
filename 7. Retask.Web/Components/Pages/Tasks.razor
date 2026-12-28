@@ -92,23 +92,64 @@
             <tbody>
                 @foreach (var task in _page.Items)
                 {
-                    <tr>
-                        <td>
-                            <strong>@task.Title</strong>
-                            @if (!string.IsNullOrWhiteSpace(task.Description))
-                            {
-                                <div class="muted">@task.Description</div>
-                            }
-                        </td>
-                        <td>@task.ProjectName</td>
-                        <td><span class="badge priority-@task.Priority.ToString().ToLowerInvariant()">@task.Priority</span></td>
-                        <td>@task.EstimatedMinutes</td>
-                        <td>@task.RecurrenceDays d</td>
-                        <td>@(task.IsActive ? "Yes" : "No")</td>
-                        <td class="actions">
-                            <button class="danger" @onclick="() => DeleteAsync(task.Id)">Delete</button>
-                        </td>
-                    </tr>
+                    if (_editingTaskId == task.Id)
+                    {
+                        <tr>
+                            <td>
+                                <input class="table-input" @bind="_editTaskForm.Title" />
+                                <input class="table-input" @bind="_editTaskForm.Description" placeholder="Description" />
+                            </td>
+                            <td>
+                                <select class="table-input" @bind="_editTaskForm.ProjectId">
+                                    @foreach (var project in _projects)
+                                    {
+                                        <option value="@project.Id">@project.Name</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                <select class="table-input" @bind="_editTaskForm.Priority">
+                                    <option value="@Priority.High">High</option>
+                                    <option value="@Priority.Medium">Medium</option>
+                                    <option value="@Priority.Low">Low</option>
+                                </select>
+                            </td>
+                            <td>
+                                <input class="table-input" type="number" min="1" max="1440" @bind="_editTaskForm.EstimatedMinutes" />
+                            </td>
+                            <td>
+                                <input class="table-input" type="number" min="1" max="365" @bind="_editTaskForm.RecurrenceDays" />
+                            </td>
+                            <td>
+                                <input type="checkbox" @bind="_editTaskForm.IsActive" />
+                            </td>
+                            <td class="actions">
+                                <button @onclick="() => SaveEditAsync(task.Id)">Save</button>
+                                <button class="secondary" @onclick="CancelEdit">Cancel</button>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td>
+                                <strong>@task.Title</strong>
+                                @if (!string.IsNullOrWhiteSpace(task.Description))
+                                {
+                                    <div class="muted">@task.Description</div>
+                                }
+                            </td>
+                            <td>@task.ProjectName</td>
+                            <td><span class="badge priority-@task.Priority.ToString().ToLowerInvariant()">@task.Priority</span></td>
+                            <td>@task.EstimatedMinutes</td>
+                            <td>@task.RecurrenceDays d</td>
+                            <td>@(task.IsActive ? "Yes" : "No")</td>
+                            <td class="actions">
+                                <button class="secondary" @onclick="() => StartEdit(task)">Edit</button>
+                                <button class="danger" @onclick="() => DeleteAsync(task.Id)">Delete</button>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
@@ -124,9 +165,11 @@
     private const int PageSize = 10;
 
     private CreateTaskForm _form = new();
+    private UpdateTaskForm _editTaskForm = new();
     private PagedResultDto<TaskDto>? _page;
     private List<ProjectDto> _projects = [];
     private int _pageNumber = 1;
+    private int? _editingTaskId;
     private string? _error;
     private string? _message;
 
@@ -170,7 +213,47 @@
 
         _message = $"Task '{result.Value!.Title}' created.";
         _form = new CreateTaskForm();
+        _editingTaskId = null;
         _pageNumber = 1;
+        await LoadAsync();
+    }
+
+    private void StartEdit(TaskDto task)
+    {
+        _error = null;
+        _message = null;
+        _editingTaskId = task.Id;
+        _editTaskForm = new UpdateTaskForm
+        {
+            Title = task.Title,
+            Description = task.Description,
+            EstimatedMinutes = task.EstimatedMinutes,
+            RecurrenceDays = task.RecurrenceDays,
+            Priority = task.Priority,
+            ProjectId = task.ProjectId,
+            IsActive = task.IsActive
+        };
+    }
+
+    private void CancelEdit()
+    {
+        _editingTaskId = null;
+    }
+
+    private async Task SaveEditAsync(int id)
+    {
+        _error = null;
+        _message = null;
+
+        var result = await Api.UpdateTaskAsync(id, _editTaskForm);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _message = "Task updated.";
+        _editingTaskId = null;
         await LoadAsync();
     }
 
@@ -187,6 +270,11 @@
         }
 
         _message = "Task deleted.";
+        if (_editingTaskId == id)
+        {
+            _editingTaskId = null;
+        }
+
         if (_page is not null && _pageNumber > 1 && _page.Items.Count == 1)
         {
             _pageNumber--;
