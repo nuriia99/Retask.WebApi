@@ -53,13 +53,28 @@
             <tbody>
                 @foreach (var project in _page.Items)
                 {
-                    <tr>
-                        <td>@project.Name</td>
-                        <td>@project.Description</td>
-                        <td class="actions">
-                            <button class="danger" @onclick="() => DeleteAsync(project.Id)">Delete</button>
-                        </td>
-                    </tr>
+                    if (_editingProjectId == project.Id)
+                    {
+                        <tr>
+                            <td><input class="table-input" @bind="_editForm.Name" /></td>
+                            <td><input class="table-input" @bind="_editForm.Description" /></td>
+                            <td class="actions">
+                                <button @onclick="() => SaveEditAsync(project.Id)">Save</button>
+                                <button class="secondary" @onclick="CancelEdit">Cancel</button>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td>@project.Name</td>
+                            <td>@project.Description</td>
+                            <td class="actions">
+                                <button class="secondary" @onclick="() => StartEdit(project)">Edit</button>
+                                <button class="danger" @onclick="() => DeleteAsync(project.Id)">Delete</button>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
@@ -75,8 +90,10 @@
     private const int PageSize = 10;
 
     private CreateProjectForm _form = new();
+    private CreateProjectForm _editForm = new();
     private PagedResultDto<ProjectDto>? _page;
     private int _pageNumber = 1;
+    private int? _editingProjectId;
     private string? _error;
     private string? _message;
 
@@ -111,7 +128,42 @@
 
         _message = $"Project '{result.Value!.Name}' created.";
         _form = new CreateProjectForm();
+        _editingProjectId = null;
         _pageNumber = 1;
+        await LoadAsync();
+    }
+
+    private void StartEdit(ProjectDto project)
+    {
+        _error = null;
+        _message = null;
+        _editingProjectId = project.Id;
+        _editForm = new CreateProjectForm
+        {
+            Name = project.Name,
+            Description = project.Description
+        };
+    }
+
+    private void CancelEdit()
+    {
+        _editingProjectId = null;
+    }
+
+    private async Task SaveEditAsync(int id)
+    {
+        _error = null;
+        _message = null;
+
+        var result = await Api.UpdateProjectAsync(id, _editForm);
+        if (!result.IsSuccess)
+        {
+            _error = result.Error!.GetMessage();
+            return;
+        }
+
+        _message = "Project updated.";
+        _editingProjectId = null;
         await LoadAsync();
     }
 
@@ -128,6 +180,11 @@
         }
 
         _message = "Project deleted.";
+        if (_editingProjectId == id)
+        {
+            _editingProjectId = null;
+        }
+
         if (_page is not null && _pageNumber > 1 && _page.Items.Count == 1)
         {
             _pageNumber--;
