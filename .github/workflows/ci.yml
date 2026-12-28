@@ -48,5 +48,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Build image
-        run: docker build --file "1. Retask.WebApi/Dockerfile" --tag retask-webapi:ci .
+      - name: Build API image
+        run: docker build --file "1. Retask.WebApi/Dockerfile" --tag retask-api:ci .
+
+      - name: Build Web image
+        run: docker build --file "7. Retask.Web/Dockerfile" --tag retask-web:ci .

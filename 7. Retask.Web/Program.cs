@@ -10,6 +10,8 @@ builder.Services.AddBffApi(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseForwardedHeadersConfiguration();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);

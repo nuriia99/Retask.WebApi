@@ -23,6 +23,7 @@ public static class PresentationExtensions
 
     public static WebApplication MapPresentation(this WebApplication app)
     {
+        app.UseForwardedHeadersConfiguration();
         app.UseExceptionHandler();
         app.UseHttpsRedirection();
         app.UseCorsConfiguration();

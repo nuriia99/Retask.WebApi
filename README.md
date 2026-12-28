@@ -134,3 +134,14 @@ bash scripts/check-backdoors.sh
 ```
 
 CI runs `.github/workflows/ci.yml` (`build-test` and `docker-build`) and `.github/workflows/pr-security.yml` (`pr-security`) on every pull request; all are required checks on `main`.
+
+## Azure deployment
+
+`.github/workflows/cd.yml` builds and pushes `ghcr.io/nuriia99/retask-api` and `ghcr.io/nuriia99/retask-web`, then deploys both to Azure Container Apps using GitHub OIDC (no stored Azure secret).
+
+Required GitHub configuration:
+
+- Secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `NEON_CONNECTION_STRING`, `JWT_KEY`.
+- Variables: `AZURE_RESOURCE_GROUP`, `AZURE_CONTAINER_APPS_ENV`, `AZURE_CONTAINER_APP`, `AZURE_WEB_APP`.
+
+The BFF calls the API through `WebApi__BaseUrl`; both run with `min 0 / max 1` replicas, and the API reads its connection string and JWT key from Container Apps secrets.
