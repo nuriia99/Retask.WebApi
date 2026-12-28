@@ -1,5 +1,5 @@
 <nav class="sidebar">
-    <a class="brand" href="/">Retask</a>
+    <a class="brand" href="/">retask<span>.</span></a>
     <AuthorizeView>
         <Authorized>
             <div class="nav-links">
@@ -10,6 +10,7 @@
                 <NavLink href="/account">Account</NavLink>
             </div>
             <div class="nav-user">
+                <div class="avatar">@(context.User.Identity?.Name?.Substring(0, 1).ToUpperInvariant() ?? "?")</div>
                 <span>@context.User.Identity?.Name</span>
                 <NavLink href="/logout">Sign out</NavLink>
             </div>
