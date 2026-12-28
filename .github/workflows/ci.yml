@@ -56,7 +56,13 @@ jobs:
 
       - name: Verify Web image serves Blazor assets
         run: |
+          trap 'docker rm --force retask-web-check > /dev/null 2>&1 || true' EXIT
           docker run --detach --name retask-web-check --publish 8080:8080 --env ASPNETCORE_ENVIRONMENT=Production --env WebApi__BaseUrl=http://localhost:5294 retask-web:ci
-          curl --fail --retry 15 --retry-delay 2 --max-time 10 http://localhost:8080/_framework/blazor.web.js > /dev/null
-          curl --fail --retry 15 --retry-delay 2 --max-time 10 http://localhost:8080/login > /dev/null
-          docker rm --force retask-web-check
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 5 http://localhost:8080/_framework/blazor.web.js > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent --show-error --max-time 10 http://localhost:8080/_framework/blazor.web.js > /dev/null
+          curl --fail --silent --show-error --max-time 10 http://localhost:8080/login > /dev/null
