@@ -56,7 +56,6 @@ jobs:
 
       - name: Verify Web image serves Blazor assets
         run: |
-          docker run --rm --entrypoint sh retask-web:ci -c "ls -la /app/wwwroot; ls -la /app/wwwroot/_framework 2>&1 || true; grep -c _framework/blazor.web.js /app/Retask.Web.staticwebassets.endpoints.json || true"
           trap 'docker rm --force retask-web-check > /dev/null 2>&1 || true' EXIT
           docker run --detach --name retask-web-check --publish 8080:8080 --env ASPNETCORE_ENVIRONMENT=Production --env WebApi__BaseUrl=http://localhost:5294 retask-web:ci
           for attempt in $(seq 1 30); do

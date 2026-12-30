@@ -3,9 +3,8 @@ WORKDIR /src
 
 COPY ["Directory.Build.props", "."]
 COPY ["Directory.Packages.props", "."]
-COPY ["7. Retask.Web/Retask.Web.csproj", "7. Retask.Web/"]
+COPY ["7. Retask.Web/", "7. Retask.Web/"]
 RUN dotnet restore "./7. Retask.Web/Retask.Web.csproj"
-COPY . .
 RUN dotnet publish "./7. Retask.Web/Retask.Web.csproj" \
     --configuration Release \
     --output /app/publish \
